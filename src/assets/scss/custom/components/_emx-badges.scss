@@ -1,0 +1,224 @@
+// EMX Groupe Status Badges
+// Based on reference screenshots analysis
+
+.badge {
+    &.badge-en-cours {
+        background-color: #4A6CF7;
+        color: white;
+    }
+    
+    &.badge-annule {
+        background-color: #FF4757;
+        color: white;
+    }
+    
+    &.badge-entree-sans-suite {
+        background-color: #2ED573;
+        color: white;
+    }
+    
+    &.badge-rdc {
+        background-color: #4A6CF7;
+        color: white;
+    }
+    
+    &.badge-nrp {
+        background-color: #FFA502;
+        color: white;
+    }
+    
+    &.badge-abs {
+        background-color: #6C757D;
+        color: white;
+    }
+    
+    &.badge-vente {
+        background-color: #2ED573;
+        color: white;
+    }
+    
+    &.badge-encaisse {
+        background-color: #2ED573;
+        color: white;
+    }
+    
+    &.badge-impaye {
+        background-color: #FF4757;
+        color: white;
+    }
+    
+    &.badge-black-list {
+        background-color: #212529;
+        color: white;
+    }
+
+    // Nouvelles couleurs pour les statuts
+    &.badge-orange {
+        background-color: #FF8800;
+        color: white;
+    }
+
+    &.badge-light-blue {
+        background-color: #87CEEB;
+        color: white;
+    }
+
+    &.badge-incomplet {
+        background-color: #FFC107;
+        color: white;
+    }
+
+    &.badge-vente-a-revoir {
+        background-color: #FFC107;
+        color: white;
+    }
+
+    &.badge-en-attente-pause {
+        background-color: #87CEEB;
+        color: white;
+    }
+
+    &.badge-en-attente-pose {
+        background-color: #87CEEB;
+        color: white;
+    }
+}
+
+// Classes Bootstrap bg-* personnalisées pour les statuts
+.bg-incomplet {
+    background-color: #FFC107 !important;
+    color: white !important;
+}
+
+.bg-vente-a-revoir {
+    background-color: #FFC107 !important;
+    color: white !important;
+}
+
+.bg-en-attente-pause {
+    background-color: #87CEEB !important;
+    color: white !important;
+}
+
+.bg-en-attente-pose {
+    background-color: #87CEEB !important;
+    color: white !important;
+}
+
+.bg-orange {
+    background-color: #FF8800 !important;
+    color: white !important;
+}
+
+.bg-light-blue {
+    background-color: #87CEEB !important;
+    color: white !important;
+}
+
+// Form improvements
+.form-control:focus,
+.form-select:focus {
+    border-color: #4A6CF7;
+    box-shadow: 0 0 0 0.2rem rgba(74, 108, 247, 0.25);
+}
+
+// Button improvements
+.btn-primary {
+    background-color: #4A6CF7;
+    border-color: #4A6CF7;
+    
+    &:hover {
+        background-color: #3956e8;
+        border-color: #3956e8;
+    }
+    
+    &:focus {
+        box-shadow: 0 0 0 0.2rem rgba(74, 108, 247, 0.25);
+    }
+}
+
+.btn-success {
+    background-color: #2ED573;
+    border-color: #2ED573;
+    
+    &:hover {
+        background-color: #26c463;
+        border-color: #26c463;
+    }
+}
+
+.btn-danger {
+    background-color: #FF4757;
+    border-color: #FF4757;
+    
+    &:hover {
+        background-color: #ff3742;
+        border-color: #ff3742;
+    }
+}
+
+.btn-warning {
+    background-color: #FF8800;
+    border-color: #FF8800;
+    color: white;
+
+    &:hover {
+        background-color: #e67700;
+        border-color: #e67700;
+        color: white;
+    }
+
+    &:focus, &:active, &.active {
+        background-color: #e67700;
+        border-color: #e67700;
+        color: white;
+        box-shadow: 0 0 0 0.2rem rgba(255, 136, 0, 0.25);
+    }
+}
+
+// Table improvements for better alignment with screenshots
+.table {
+    th {
+        font-weight: 600;
+        color: #495057;
+        border-top: none;
+        padding: 0.875rem 0.75rem;
+    }
+    
+    td {
+        padding: 0.875rem 0.75rem;
+        vertical-align: middle;
+    }
+}
+
+// Modal improvements
+.modal-header {
+    background-color: #F8F9FA;
+    border-bottom: 1px solid #E9ECEF;
+
+    .modal-title {
+        font-weight: 600;
+        color: #495057;
+    }
+}
+
+// Dropdown button overrides for status colors
+.btn-info {
+    // Override Bootstrap info color for "En attente pose" status
+    background-color: #87CEEB;
+    border-color: #87CEEB;
+    color: white;
+
+    &:hover {
+        background-color: #7bb8e0;
+        border-color: #7bb8e0;
+        color: white;
+    }
+
+    &:focus, &:active, &.active {
+        background-color: #7bb8e0;
+        border-color: #7bb8e0;
+        color: white;
+        box-shadow: 0 0 0 0.2rem rgba(135, 206, 235, 0.25);
+    }
+}
