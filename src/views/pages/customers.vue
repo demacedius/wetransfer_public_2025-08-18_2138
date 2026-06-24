@@ -227,10 +227,58 @@
             if (!this.$props.showAdmin) {
                 this.$router.push('/');
             }
+
+            // Restaurer l'état depuis l'URL
+            if (this.$route.query.filter) {
+                this.filter = this.$route.query.filter;
+            }
+            if (this.$route.query.showProspect) {
+                this.showProspect = this.$route.query.showProspect === 'true';
+            }
+            if (this.$route.query.page) {
+                this.currentPage = parseInt(this.$route.query.page);
+            }
+            if (this.$route.query.perPage) {
+                this.perPage = parseInt(this.$route.query.perPage);
+            }
+
             this.totalRows = this.items.length;
             this.loadCustomers();
         },
+        watch: {
+            filter() {
+                this.updateQueryParams();
+            },
+            showProspect() {
+                this.updateQueryParams();
+            },
+            currentPage() {
+                this.updateQueryParams();
+            },
+            perPage() {
+                this.updateQueryParams();
+            }
+        },
         methods: {
+            updateQueryParams() {
+                const query = {};
+
+                if (this.filter) {
+                    query.filter = this.filter;
+                }
+                if (this.showProspect) {
+                    query.showProspect = 'true';
+                }
+                if (this.currentPage > 1) {
+                    query.page = this.currentPage.toString();
+                }
+                if (this.perPage !== 25) {
+                    query.perPage = this.perPage.toString();
+                }
+
+                // Mettre à jour l'URL sans recharger la page
+                this.$router.replace({ query }).catch(() => {});
+            },
             toggleFromCustomersList(id) {
                 var index = this.customersList.indexOf(id);
                 if (index !== -1) {

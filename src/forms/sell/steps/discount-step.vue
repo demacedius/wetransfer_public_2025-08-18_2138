@@ -57,65 +57,33 @@
                 </div>
               </div>
 
-              <div v-if="hasDiscount && sell.discountAmount && sell.discountType" class="alert alert-info">
-                <i class="mdi mdi-calculator me-2"></i>
-                <strong>Calcul de la remise :</strong>
-                <span v-if="sell.discountType === 'percentage'">
-                  {{ sell.discountAmount }}% = {{ calculatedDiscount.toFixed(2) }}€
-                </span>
-                <span v-else>
-                  {{ parseFloat(sell.discountAmount).toFixed(2) }}€
-                </span>
-              </div>
-            </div>
-          </div>
-
-          <!-- Section Acomptes et solde -->
-          <div class="card mb-4">
-            <div class="card-header">
-              <h5 class="mb-0">Répartition des paiements</h5>
-            </div>
-            <div class="card-body">
-              <div class="row">
-                <div class="col-md-6">
-                  <div class="form-group mb-3">
-                    <label class="form-label">Montant de l'acompte (€)</label>
-                    <input
-                      v-model="sell.depositAmount"
-                      type="number"
-                      step="0.001"
-                      min="0"
-                      class="form-control"
-                      placeholder="0.000"
-                      @input="calculateBalance"
-                    />
+              <!-- Affichage du résumé des montants -->
+              <div v-if="hasDiscount || totalAmount > 0" class="row mt-3">
+                <div class="col-12">
+                  <div class="table-responsive">
+                    <table class="table table-sm table-borderless">
+                      <tbody>
+                        <tr>
+                          <td class="text-end"><strong>Total HT (prestations) :</strong></td>
+                          <td class="text-end" style="width: 150px;">{{ totalAmount.toFixed(2) }} €</td>
+                        </tr>
+                        <tr v-if="hasDiscount && sell.discountAmount && sell.discountType">
+                          <td class="text-end">
+                            <strong>Remise
+                              <span v-if="sell.discountType === 'percentage'">({{ sell.discountAmount }}%)</span>
+                              :
+                            </strong>
+                          </td>
+                          <td class="text-end text-danger">- {{ calculatedDiscount.toFixed(2) }} €</td>
+                        </tr>
+                        <tr class="table-light" v-if="hasDiscount && sell.discountAmount && sell.discountType">
+                          <td class="text-end"><strong>Total après remise :</strong></td>
+                          <td class="text-end"><strong>{{ finalAmount.toFixed(2) }} €</strong></td>
+                        </tr>
+                      </tbody>
+                    </table>
                   </div>
                 </div>
-                <div class="col-md-6">
-                  <div class="form-group mb-3">
-                    <label class="form-label">Montant du solde (€)</label>
-                    <input
-                      v-model="sell.balanceAmount"
-                      type="number"
-                      step="0.001"
-                      min="0"
-                      class="form-control"
-                      placeholder="0.000"
-                      @input="calculateDeposit"
-                    />
-                  </div>
-                </div>
-              </div>
-
-              <div class="alert alert-secondary">
-                <i class="mdi mdi-information me-2"></i>
-                <strong>Récapitulatif :</strong>
-                <br>
-                Total TTC : {{ totalAmount.toFixed(3) }}€
-                <br>
-                Total avec remise : {{ finalAmount.toFixed(3) }}€
-                <br>
-                <strong>{{ finalAmountInWords }}</strong>
               </div>
             </div>
           </div>
@@ -198,16 +166,17 @@ export default {
     },
     finalAmount() {
       return Math.max(0, this.totalAmount - this.calculatedDiscount);
-    },
-    finalAmountInWords() {
-      return this.convertAmountToWords(this.finalAmount);
     }
   },
   watch: {
     sell: {
       handler(newSell) {
         if (newSell) {
-          this.hasDiscount = !!(newSell.discountAmount && newSell.discountType);
+          // Ne mettre à jour hasDiscount que si l'utilisateur n'a pas déjà coché la case
+          // Cela évite de décocher automatiquement la checkbox quand on change le type de remise
+          if (!this.hasDiscount) {
+            this.hasDiscount = !!(newSell.discountAmount && newSell.discountType);
+          }
           this.calculateTotalAmount();
         }
       },
@@ -223,58 +192,14 @@ export default {
       }
     },
     calculateTotalAmount() {
-      // Simulation du calcul du total (normalement calculé depuis les prestations)
-      this.totalAmount = 1000; // À remplacer par le vrai calcul
-    },
-    calculateBalance() {
-      if (this.sell.depositAmount) {
-        const deposit = parseFloat(this.sell.depositAmount);
-        const balance = Math.max(0, this.finalAmount - deposit);
-        this.sell.balanceAmount = balance.toFixed(3);
-      }
-    },
-    calculateDeposit() {
-      if (this.sell.balanceAmount) {
-        const balance = parseFloat(this.sell.balanceAmount);
-        const deposit = Math.max(0, this.finalAmount - balance);
-        this.sell.depositAmount = deposit.toFixed(3);
-      }
-    },
-    convertAmountToWords(amount) {
-      // Fonction simplifiée de conversion en lettres
-      const units = ['', 'un', 'deux', 'trois', 'quatre', 'cinq', 'six', 'sept', 'huit', 'neuf'];
-      const teens = ['dix', 'onze', 'douze', 'treize', 'quatorze', 'quinze', 'seize', 'dix-sept', 'dix-huit', 'dix-neuf'];
-      const tens = ['', '', 'vingt', 'trente', 'quarante', 'cinquante', 'soixante', 'soixante-dix', 'quatre-vingt', 'quatre-vingt-dix'];
-      
-      const euros = Math.floor(amount);
-      const cents = Math.round((amount - euros) * 100);
-      
-      let result = '';
-      
-      if (euros === 0) {
-        result = 'zéro euro';
-      } else if (euros < 10) {
-        result = units[euros] + (euros > 1 ? ' euros' : ' euro');
-      } else if (euros < 20) {
-        result = teens[euros - 10] + ' euros';
-      } else if (euros < 100) {
-        const tensDigit = Math.floor(euros / 10);
-        const unitsDigit = euros % 10;
-        result = tens[tensDigit];
-        if (unitsDigit > 0) {
-          result += '-' + units[unitsDigit];
-        }
-        result += ' euros';
+      // Calcul du total réel basé sur les prestations ajoutées
+      if (this.sell.items && Array.isArray(this.sell.items)) {
+        this.totalAmount = this.sell.items.reduce((sum, item) => {
+          return sum + (parseFloat(item.price) * parseInt(item.quantity));
+        }, 0);
       } else {
-        // Gestion simplifiée pour les centaines et plus
-        result = euros + ' euros';
+        this.totalAmount = 0;
       }
-      
-      if (cents > 0) {
-        result += ' et ' + cents + (cents > 1 ? ' centimes' : ' centime');
-      }
-      
-      return result.charAt(0).toUpperCase() + result.slice(1);
     }
   }
 };

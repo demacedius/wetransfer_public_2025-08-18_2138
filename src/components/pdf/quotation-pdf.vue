@@ -90,7 +90,7 @@
             <div class="all-page-footer" :style="{ height: (1080*(i+1)) + 'px' }" ref="pageFooter">
                 <div class="col-12">
                     <div class="info info--small mt-3 text-center">
-                        {{ sell.company.legal }}<br>
+                        <span v-if="sell.company && sell.company.legal">{{ sell.company.legal }}<br></span>
                         {{ sell.company.name }} - {{ sell.company.address }} {{ sell.company.postcode }} <span class="uppercase">{{ sell.company.city }}</span> - {{ sell.company.telephone }} - {{ sell.company.email }}
                     </div>
                 </div>
@@ -201,8 +201,8 @@
                     </div>
                     <div class="info mt-3">
                         Travaux effectués au prix de<br>
-                        > <strong>TOTAL HT</strong> .................................................................................................. <br>
-                        > <strong>TOTAL TTC</strong> ................................................................................................
+                        > <strong>TOTAL HT</strong> {{ sell.total | price }} <br>
+                        > <strong>TOTAL TTC</strong> {{ sell.totalWithTaxes | price }}
                     </div>
                 </div>
                 <div class="col-6">
@@ -240,14 +240,14 @@
                                 <td scope="row">
                                     <strong>Acompte</strong>
                                 </td>
-                                <td></td>
+                                <td>{{ depositAmount | price }}</td>
                                 <td></td>
                             </tr>
                             <tr>
                                 <td scope="row">
                                     <strong>Solde</strong>
                                 </td>
-                                <td></td>
+                                <td>{{ remainingBalance | price }}</td>
                                 <td></td>
                             </tr>
                         </tbody>
@@ -257,14 +257,13 @@
             <div class="row">
                 <div class="col-6 mt-3">
                     <div class="info mt-2">
-                        En toutes lettres .......................................................................................................................<br>
-                        .......................................................................................................................
+                        En toutes lettres : <strong>{{ totalInWords }}</strong>
                     </div>
                     <div class="info mt-4">
-                        Fait à ..............................................................................................................
+                        Fait à <strong>{{ cityName }}</strong>
                     </div>
                     <div class="info mt-2">
-                        Le ...................................................................................................................
+                        Le <strong>{{ currentDate }}</strong>
                     </div>
                 </div>
                 <div class="col-6 mt-3">
@@ -284,6 +283,7 @@
 
 <script>
     import SellService from "../../services/sell.service";
+    import NumberToWords from "../../services/number-to-words";
 
     export default {
         name: 'QuotationPdf',
@@ -293,6 +293,7 @@
                 countItemsOtherPages: 8,
                 countItemsLastPage: 5,
                 SellService: SellService,
+                NumberToWords: NumberToWords,
                 itemGroups: []
             }
         },
@@ -313,42 +314,33 @@
             }
         },
         mounted() {
-            var lastPageId = 'page_' + (this.itemGroups.length - 1);
-            if (this.$refs[lastPageId]) {
-                var totalHeight = this.$refs[lastPageId][0].clientHeight + this.$refs.afterServices.clientHeight + this.$refs.pdfFooter.clientHeight + 70;
-                var isOverlaping = (totalHeight > 1080);
-                while (isOverlaping) {
-                    this.countItemsLastPage--;
-                    this.updateItemGroups();
-                    lastPageId = 'page_' + (this.itemGroups.length - 1);
-                    if (this.$refs[lastPageId]) {
-                        totalHeight = this.$refs[lastPageId][0].clientHeight + this.$refs.afterServices.clientHeight + this.$refs.pdfFooter.clientHeight + 70;
-                        isOverlaping = (totalHeight > 1080);
-                    } else {
-                        isOverlaping = false;
-                    }
-                }
-            }
+            // Ne pas utiliser la pagination dynamique qui cause des crashs
+            // La pagination statique avec countItemsFirstPage/countItemsOtherPages/countItemsLastPage
+            // est suffisante et stable
         },
         methods: {
             updateItemGroups() {
                 this.itemGroups = [];
                 if (!this.sell || !this.sell.sellItems || this.sell.sellItems.length === 0) {
+                    console.warn('updateItemGroups: pas de sellItems', this.sell);
                     return;
                 }
                 const totalItems = this.sell.sellItems.length;
-                
+                console.log('updateItemGroups: totalItems =', totalItems);
+                console.log('updateItemGroups: countItemsFirstPage =', this.countItemsFirstPage);
+
                 if (totalItems <= this.countItemsFirstPage) {
                     // Tout tient sur une page
+                    console.log('updateItemGroups: tout tient sur une page');
                     this.itemGroups.push(this.sell.sellItems);
                 } else {
                     let remaining = totalItems;
                     let start = 0;
                     let isFirstPage = true;
-                    
+
                     while (remaining > 0) {
                         let itemsToTake;
-                        
+
                         if (isFirstPage) {
                             // Première page
                             itemsToTake = this.countItemsFirstPage;
@@ -360,15 +352,17 @@
                             // Pages intermédiaires
                             itemsToTake = this.countItemsOtherPages;
                         }
-                        
+
                         // Ajuster pour ne pas dépasser le nombre restant
                         itemsToTake = Math.min(itemsToTake, remaining);
-                        
+
+                        console.log('updateItemGroups: ajout groupe avec', itemsToTake, 'items (start=', start, 'remaining=', remaining, ')');
                         this.itemGroups.push(this.sell.sellItems.slice(start, start + itemsToTake));
                         start += itemsToTake;
                         remaining -= itemsToTake;
                     }
                 }
+                console.log('updateItemGroups: itemGroups.length =', this.itemGroups.length);
             },
         },
         computed: {
@@ -377,6 +371,34 @@
             },
             pdfHeight() {
                 return 1080 * this.pageCount;
+            },
+            depositAmount() {
+                return this.sell.depositAmount || 0;
+            },
+            remainingBalance() {
+                return this.sell.remainingBalance || (this.sell.totalWithTaxes - this.depositAmount);
+            },
+            totalInWords() {
+                if (this.sell && this.sell.totalWithTaxes) {
+                    return NumberToWords.convertToWords(this.sell.totalWithTaxes);
+                }
+                return '';
+            },
+            currentDate() {
+                const today = new Date();
+                const day = String(today.getDate()).padStart(2, '0');
+                const month = String(today.getMonth() + 1).padStart(2, '0');
+                const year = today.getFullYear();
+                return `${day}/${month}/${year}`;
+            },
+            cityName() {
+                if (this.sell && this.sell.company && this.sell.company.city) {
+                    return this.sell.company.city;
+                }
+                if (this.sell && this.sell.customer && this.sell.customer.city) {
+                    return this.sell.customer.city;
+                }
+                return '';
             }
         }
     }
@@ -385,6 +407,16 @@
 <style scoped lang="scss">
     .small-fs {
         font-size: 0.7rem;
+    }
+
+    /* Augmenter légèrement la taille de police des prestations */
+    .services {
+        font-size: 0.75rem !important;
+    }
+
+    .services th,
+    .services td {
+        font-size: 0.75rem !important;
     }
 
     .color-FP {

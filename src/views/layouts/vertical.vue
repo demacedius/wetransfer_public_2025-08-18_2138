@@ -30,7 +30,7 @@ export default {
     toggleMenu() {
       document.body.classList.toggle("sidebar-enable");
 
-      if (window.screen.width >= 992) {
+      if (window.innerWidth >= 992) {
         // eslint-disable-next-line no-unused-vars
         router.afterEach((routeTo, routeFrom) => {
           document.body.classList.remove("sidebar-enable");

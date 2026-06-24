@@ -146,6 +146,29 @@
         <EditProspect @prospects-updated="onProspectsUpdated" :appointment="selectedProspect" :show-admin="showAdmin" :show-super-sales="showSuperSales" :show-profil-b="showProfilB" />
         <EditCustomer @customer-updated="onProspectsUpdated" :customer="selectedProspect ? selectedProspect.customer : null" :show-admin="showAdmin" :show-super-sales="showSuperSales" />
         <AssignProspect @prospects-updated="onProspectsUpdated" :appointment="selectedAssignProspect" :show-profil-b="showProfilB" />
+
+        <!-- PDF Report Generator -->
+        <vue-html2pdf
+            v-if="pdfGenerated && pdfReportData.length > 0"
+            :show-layout="false"
+            :float-layout="true"
+            :enable-download="true"
+            :preview-modal="false"
+            :paginate-elements-by-height="1400"
+            :pdf-quality="2"
+            pdf-format="a4"
+            pdf-orientation="landscape"
+            pdf-content-width="100%"
+            ref="pdfReport"
+            :html-to-pdf-options="htmlToPdfOptions"
+        >
+            <section slot="pdf-content">
+                <ProspectsReportPdf
+                    :prospects-data="pdfReportData"
+                    :report-date="reportDate"
+                />
+            </section>
+        </vue-html2pdf>
     </Layout>
 </template>
 
@@ -162,12 +185,14 @@
     import ProspectService from "@/services/prospect.service";
     import EditCustomer from "@/forms/edit-customer";
     import AssignProspect from "@/forms/assign-prospect";
+    import VueHtml2pdf from 'vue-html2pdf';
+    import ProspectsReportPdf from '@/components/pdf/prospects-report-pdf.vue';
 
     /**
      * Prospect component
      */
     export default {
-        components: { Layout, PageHeader, AddProspect, EditProspect, EditCustomer, AssignProspect },
+        components: { Layout, PageHeader, AddProspect, EditProspect, EditCustomer, AssignProspect, VueHtml2pdf, ProspectsReportPdf },
         page: {
             title: "Prospects",
             meta: [
@@ -251,7 +276,25 @@
                         sortable: true,
                     },
                     "action",
-                ]
+                ],
+                pdfReportData: [],
+                pdfGenerated: false,
+                reportDate: '',
+                htmlToPdfOptions: {
+                    margin: [10, 10, 10, 10],
+                    filename: 'compte-rendu-prospects.pdf',
+                    image: { type: 'jpeg', quality: 0.98 },
+                    html2canvas: {
+                        scale: 2,
+                        useCORS: true,
+                        letterRendering: true
+                    },
+                    jsPDF: {
+                        unit: 'mm',
+                        format: 'a4',
+                        orientation: 'landscape'
+                    }
+                }
             };
         },
         computed: {
@@ -260,11 +303,28 @@
             },
         },
         mounted() {
+            // Restaurer l'état depuis l'URL
+            if (this.$route.query.filter) {
+                this.filter = this.$route.query.filter;
+            }
+            if (this.$route.query.page) {
+                this.currentPage = parseInt(this.$route.query.page);
+            }
+            if (this.$route.query.perPage) {
+                this.perPage = parseInt(this.$route.query.perPage);
+            }
+            if (this.$route.query.sortBy) {
+                this.sortBy = this.$route.query.sortBy;
+            }
+            if (this.$route.query.sortDesc) {
+                this.sortDesc = this.$route.query.sortDesc === 'true';
+            }
+
             this.totalRows = this.items.length;
             this.loadProspects();
 
             if (this.showAdmin) {
-                this.fields.splice(2, 0, 
+                this.fields.splice(2, 0,
                     {
                         key: "user",
                         label: "Commercial",
@@ -278,7 +338,46 @@
                 );
             }
         },
+        watch: {
+            filter() {
+                this.updateQueryParams();
+            },
+            currentPage() {
+                this.updateQueryParams();
+            },
+            perPage() {
+                this.updateQueryParams();
+            },
+            sortBy() {
+                this.updateQueryParams();
+            },
+            sortDesc() {
+                this.updateQueryParams();
+            }
+        },
         methods: {
+            updateQueryParams() {
+                const query = {};
+
+                if (this.filter) {
+                    query.filter = this.filter;
+                }
+                if (this.currentPage > 1) {
+                    query.page = this.currentPage.toString();
+                }
+                if (this.perPage !== 25) {
+                    query.perPage = this.perPage.toString();
+                }
+                if (this.sortBy !== 'createdDate') {
+                    query.sortBy = this.sortBy;
+                }
+                if (this.sortDesc !== true) {
+                    query.sortDesc = this.sortDesc.toString();
+                }
+
+                // Mettre à jour l'URL sans recharger la page
+                this.$router.replace({ query }).catch(() => {});
+            },
             onFiltered(filteredItems) {
                 this.totalRows = filteredItems.length;
                 this.currentPage = 1;
@@ -376,17 +475,18 @@
                 if (this.selectedProspects.length === 0) {
                     return;
                 }
-                
+
                 const today = new Date();
-                const dateStr = today.toLocaleDateString('fr-FR').replace(/\//g, '-');
-                
+                const dateStr = today.toLocaleDateString('fr-FR');
+                this.reportDate = dateStr;
+
                 // Filtrer seulement les prospects sélectionnés
-                const selectedData = this.prospectsData.filter(item => 
+                const selectedData = this.prospectsData.filter(item =>
                     this.selectedProspects.includes(item.id)
                 );
-                
-                // Préparer les données pour le rapport
-                const reportData = selectedData.map(item => ({
+
+                // Préparer les données pour le rapport PDF
+                this.pdfReportData = selectedData.map(item => ({
                     'Nom': `${item.customer.firstname} ${item.customer.lastname}`,
                     'Statut': item.status,
                     'Date création': SellService.getDate(item.createdDate),
@@ -399,26 +499,23 @@
                     'Commentaire': item.comment || ''
                 }));
 
-                // Créer le contenu CSV
-                const headers = Object.keys(reportData[0]).join(';');
-                const csvContent = [headers]
-                    .concat(reportData.map(row => Object.values(row).map(val => `"${val || ''}"`).join(';')))
-                    .join('\n');
+                // Mettre à jour le nom de fichier avec la date
+                this.htmlToPdfOptions.filename = `compte-rendu-prospects-${dateStr.replace(/\//g, '-')}.pdf`;
 
-                // Télécharger le fichier
-                const blob = new Blob(['\ufeff' + csvContent], { type: 'text/csv;charset=utf-8;' });
-                const link = document.createElement('a');
-                const url = URL.createObjectURL(blob);
-                
-                link.setAttribute('href', url);
-                link.setAttribute('download', `compte-rendu-prospects-${dateStr}.csv`);
-                link.style.visibility = 'hidden';
-                
-                document.body.appendChild(link);
-                link.click();
-                document.body.removeChild(link);
-                
-                Utilities.successmsg("Le compte rendu a été téléchargé !");
+                // Générer le PDF
+                this.pdfGenerated = true;
+                this.$nextTick(() => {
+                    if (this.$refs.pdfReport) {
+                        setTimeout(() => {
+                            this.$refs.pdfReport.generatePdf();
+                            // Reset après génération
+                            setTimeout(() => {
+                                this.pdfGenerated = false;
+                                this.pdfReportData = [];
+                            }, 500);
+                        }, 500);
+                    }
+                });
             }
         },
         middleware: "authentication",

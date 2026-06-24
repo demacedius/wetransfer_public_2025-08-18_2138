@@ -233,10 +233,66 @@
       },
     },
     mounted() {
+      // Restaurer l'état depuis l'URL
+      if (this.$route.query.filter) {
+        this.filter = this.$route.query.filter;
+      }
+      if (this.$route.query.page) {
+        this.currentPage = parseInt(this.$route.query.page);
+      }
+      if (this.$route.query.perPage) {
+        this.perPage = parseInt(this.$route.query.perPage);
+      }
+      if (this.$route.query.sortBy) {
+        this.sortBy = this.$route.query.sortBy;
+      }
+      if (this.$route.query.sortDesc) {
+        this.sortDesc = this.$route.query.sortDesc === 'true';
+      }
+
       this.totalRows = this.items.length;
       this.loadSales();
     },
+    watch: {
+      filter() {
+        this.updateQueryParams();
+      },
+      currentPage() {
+        this.updateQueryParams();
+      },
+      perPage() {
+        this.updateQueryParams();
+      },
+      sortBy() {
+        this.updateQueryParams();
+      },
+      sortDesc() {
+        this.updateQueryParams();
+      }
+    },
     methods: {
+      updateQueryParams() {
+        const query = {};
+
+        if (this.filter) {
+          query.filter = this.filter;
+        }
+        if (this.currentPage > 1) {
+          query.page = this.currentPage.toString();
+        }
+        if (this.perPage !== 10) {
+          query.perPage = this.perPage.toString();
+        }
+        if (this.sortBy !== 'id') {
+          query.sortBy = this.sortBy;
+        }
+        if (this.sortDesc !== true) {
+          query.sortDesc = this.sortDesc.toString();
+        }
+
+        // Mettre à jour l'URL sans recharger la page
+        this.$router.replace({ query }).catch(() => {});
+      },
       getSellLink(id) {
         if (this.$props.showAdmin || this.$props.showSuperSales || this.$props.showProfilB) {
           return '/sell/' + id;

@@ -6,6 +6,9 @@
             <tab-content icon="mdi mdi-file-document" title="Général" :before-change="checkGeneral">
               <GeneralForm :sell="sell" />
             </tab-content>
+            <tab-content icon="mdi mdi-package" title="Prestations" :before-change="checkServices">
+              <ServicesForm :sell="sell" />
+            </tab-content>
             <tab-content icon="mdi mdi-cart" title="Volet financier" :before-change="checkPayment">
               <PaymentForm :sell="sell" />
             </tab-content>
@@ -100,6 +103,7 @@
     import "vue-form-wizard/dist/vue-form-wizard.min.css";
     import CustomerForm from "@/forms/sell/steps/customer-step";
     import GeneralForm from "@/forms/sell/steps/general-step";
+    import ServicesForm from "@/forms/sell/steps/services-step";
     import PaymentForm from "@/forms/sell/steps/payment-step";
     import DiscountForm from "@/forms/sell/steps/discount-step";
     import CommentForm from "@/forms/sell/steps/comment-step";
@@ -124,6 +128,7 @@
             TabContent,
             CustomerForm,
             GeneralForm,
+            ServicesForm,
             PaymentForm,
             DiscountForm,
             CommentForm
@@ -163,19 +168,32 @@
                 resolve(true);
               });
             },
+            checkServices:function() {
+              return new Promise((resolve) => {
+                if (!this.sell.items || this.sell.items.length === 0) {
+                  Utilities.alertmsg("Veuillez ajouter au moins une prestation");
+                  resolve(false);
+                }
+                resolve(true);
+              });
+            },
             checkPayment:function() {
               return new Promise((resolve) => {
                 if (this.sell.paymentMethod == '') {
                   Utilities.alertmsg("Veuillez sélectionner un mode de paiement");
                   resolve(false);
                 }
-                if (this.sell.followup == '') {
-                  Utilities.alertmsg("Veuillez sélectionner un montant pour le suivi annuel");
-                  resolve(false);
-                }
-                if (this.sell.fees == '') {
-                  Utilities.alertmsg("Veuillez sélectionner un montant pour les frais de dossier");
-                  resolve(false);
+
+                // Ne pas exiger "Suivi annuel" et "Frais de dossier" pour les paiements par financement
+                if (this.sell.paymentMethod !== 'Financement') {
+                  if (this.sell.followup == '') {
+                    Utilities.alertmsg("Veuillez sélectionner un montant pour le suivi annuel");
+                    resolve(false);
+                  }
+                  if (this.sell.fees == '') {
+                    Utilities.alertmsg("Veuillez sélectionner un montant pour les frais de dossier");
+                    resolve(false);
+                  }
                 }
 
                 resolve(true);
@@ -207,23 +225,71 @@
                 if (this.processing === true) {
                     return;
                 }
-                
+
                 this.processing = true;
 
-                delete this.sell.createdDate;
+                // Sauvegarder les items temporairement
+                const tempItems = [...(this.sell.items || [])];
 
+                // Créer un objet avec uniquement les champs supportés par le backend
+                const sellToSend = {
+                    customer: this.sell.customer,
+                    telesalesperson: this.sell.telesalesperson,
+                    paymentMethod: this.sell.paymentMethod,
+                    status: this.sell.status,
+                    company: this.sell.company,
+                    source: this.sell.source,
+                    workDate: this.sell.workDate,
+                    followup: this.sell.followup,
+                    fees: this.sell.fees,
+                    discountAmount: this.sell.discountAmount,
+                    discountType: this.sell.discountType
+                };
+
+                // Créer la vente
                 api
-                    .post('/sales', this.sell)
+                    .post('/sales', sellToSend)
                     .then(
                         (response) => {
                             if (response && response.status == 201) {
-                                Utilities.successmsg("La vente a bien été ajoutée !");
-                                this.processing = false;
-                                
-                                if (this.$props.showAdmin || this.$props.showSuperSales) {
-                                    this.$router.push('/sell/' + response.data.id);
+                                const sellId = response.data.id;
+
+                                // Créer les prestations si il y en a
+                                if (tempItems.length > 0) {
+                                    const itemPromises = tempItems.map(item => {
+                                        const sellItem = {
+                                            ...item,
+                                            sell: '/api/sales/' + sellId,
+                                            quantity: parseInt(item.quantity)
+                                        };
+                                        return api.post('/sell_items', sellItem);
+                                    });
+
+                                    // Attendre que toutes les prestations soient créées
+                                    Promise.all(itemPromises)
+                                        .then(() => {
+                                            Utilities.successmsg("La vente et les prestations ont bien été ajoutées !");
+                                            this.processing = false;
+
+                                            if (this.$props.showAdmin || this.$props.showSuperSales) {
+                                                this.$router.push('/sell/' + sellId);
+                                            } else {
+                                                this.$router.push('/sell/' + sellId + '/quotation');
+                                            }
+                                        })
+                                        .catch(() => {
+                                            Utilities.errormsg("Erreur lors de l'ajout des prestations");
+                                            this.processing = false;
+                                        });
                                 } else {
-                                    this.$router.push('/sell/' + response.data.id + '/quotation');
+                                    Utilities.successmsg("La vente a bien été ajoutée !");
+                                    this.processing = false;
+
+                                    if (this.$props.showAdmin || this.$props.showSuperSales) {
+                                        this.$router.push('/sell/' + sellId);
+                                    } else {
+                                        this.$router.push('/sell/' + sellId + '/quotation');
+                                    }
                                 }
                             }
                         },

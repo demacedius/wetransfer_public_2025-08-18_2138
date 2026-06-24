@@ -7,27 +7,28 @@
             <div class="col-lg-4 col-md-3">
                 <div class="card h-100">
                     <div class="card-body">
-                        <div class="text-center">
-                            <b-dropdown class="float-end" variant="white" right menu-class="dropdown-menu-end" toggle-class="font-size-16 text-body p-0">
-                                <template v-slot:button-content>
-                                    <i class="uil uil-ellipsis-v"></i>
-                                </template>
-                                <button class="dropdown-item" v-b-modal.modal-update>Modifier</button>
-                                <button class="dropdown-item" @click="onDeleteCustomer(customer.id)">Supprimer</button>
-                            </b-dropdown>
-                            <EditCustomer v-if="customer" @customer-updated="onCustomerUpdated" :customer="customer" :show-admin="showAdmin" :show-super-sales="showSuperSales" />
-                        </div>
-
                         <div class="text-muted">
-                            <h5 v-if="customerLoaded" class="font-size-16">
-                                <i class="bx bxs-star me-2" @click="onToggleCustomerFlag" v-if="customer.flag"></i>
-                                <i class="bx bx-star me-2" @click="onToggleCustomerFlag" v-else></i>
-                                {{ customer.firstname }} {{ customer.lastname }} 
-                                <span 
+                            <div v-if="customerLoaded" class="d-flex justify-content-between align-items-center">
+                                <h5 class="font-size-15 mb-0">
+                                    <i class="bx bxs-star me-2" @click="onToggleCustomerFlag" v-if="customer.flag"></i>
+                                    <i class="bx bx-star me-2" @click="onToggleCustomerFlag" v-else></i>
+                                    {{ customer.firstname }} {{ customer.lastname }}
+                                    <span
                                     class="ms-lg-2 badge font-size-12 text-white"
                                     :class="[`bg-${CustomerService.getStatusColor(customer.status)}`]"
-                                >{{ customer.status }}</span>
-                            </h5>
+                                    >{{ customer.status }}</span>
+                                </h5>
+                                <div>
+                                    <b-dropdown variant="white" right menu-class="dropdown-menu-end" toggle-class="font-size-16 text-body p-0">
+                                        <template v-slot:button-content>
+                                            <i class="uil uil-ellipsis-v"></i>
+                                        </template>
+                                        <button class="dropdown-item" v-b-modal.modal-update>Modifier</button>
+                                        <button class="dropdown-item" @click="onDeleteCustomer(customer.id)">Supprimer</button>
+                                    </b-dropdown>
+                                </div>
+                            </div>
+                            <EditCustomer v-if="customer" @customer-updated="onCustomerUpdated" :customer="customer" :show-admin="showAdmin" :show-super-sales="showSuperSales" />
                             <p class="placeholder-glow"><span v-if="!customerLoaded" class="placeholder col-6"></span></p>
                             <div class="table-responsive mt-4 mb-0">
                                 <div>
@@ -146,10 +147,10 @@
                         </div>
                     </div>
                     <div class="row mt-3">
-                        <div class="col-12 text-end">
-                            <button class="btn btn-success" @click.prevent="onUpdateCustomerComment()">
+                        <div class="col-12 text-right">
+                            <button class="btn save-button" @click.prevent="onUpdateCustomerComment()">
+                                <i class="mdi mdi-content-save me-2"></i>
                                 Enregistrer
-                                <i class="mdi mdi-floppy ms-2"></i>
                             </button>
                         </div>
                     </div>
@@ -331,5 +332,34 @@
 
     .bxs-star {
         color: #e5c100;
+    }
+
+    .save-button {
+        background-color: #28a745;
+        border-color: #28a745;
+        color: white;
+        padding: 0.75rem 2rem;
+        font-weight: 500;
+        border-radius: 0.375rem;
+
+        &:hover {
+            background-color: #218838;
+            border-color: #1e7e34;
+            color: white;
+        }
+
+        &:focus {
+            background-color: #218838;
+            border-color: #1e7e34;
+            color: white;
+            box-shadow: 0 0 0 0.2rem rgba(40, 167, 69, 0.25);
+        }
+
+        &:disabled {
+            background-color: #94d3a2;
+            border-color: #94d3a2;
+            opacity: 0.65;
+            cursor: not-allowed;
+        }
     }
 </style>

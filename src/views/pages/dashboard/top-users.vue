@@ -1,18 +1,18 @@
 <template>
-<div class="col-xl-12">
+<div class="col-xl-12 top-users-component">
     <div class="card">
         <div class="card-body">
             <h4 class="card-title mb-4">Top des commerciaux</h4>
 
             <div>
-                <div class="table-responsive">
+                <div class="table-responsive top-users-scroll">
                     <table class="table table-borderless table-centered table-nowrap mb-1 ">
                         <thead>
                             <tr>
                                 <th>
                                     Rang
                                 </th>
-                                <th colspan="2">
+                                <th>
                                     Nom
                                 </th>
                                 <th class="text-end">
@@ -28,7 +28,7 @@
                                     R1
                                 </th>
                                 <th class="text-end">
-                                    R1 Binôme
+                                    Binôme
                                 </th>
                                 <th class="text-end">
                                     REF
@@ -57,12 +57,6 @@
                             <tr v-for="(item, index) in users" :key="index">
                                 <td>
                                     <h6 class="font-size-15 fw-normal">{{ index +  1}}</h6>
-                                </td>
-                                <td style="width: 20px;">
-                                    <div class="avatar-xs d-inline-block me-2">
-                                        <img v-if="item.profilePicture" :src="item.profilePicture" alt="" class="rounded-circle avatar-xs">
-                                        <span v-else class="avatar-title rounded-circle">{{ item.firstname.charAt(0) }}{{ item.lastname.charAt(0) }}</span>
-                                    </div>
                                 </td>
                                 <td>
                                     <h6 class="font-size-15 fw-normal">{{ item.firstname }} {{ item.lastname }}</h6>
@@ -143,6 +137,11 @@
                                     if (response && response.status == 200) {
                                         this.users = response.data.users;
                                         this.totals = response.data.totals;
+                                        this.users.forEach(user => {
+                                            if (user.debug) {
+                                                console.log(`Debug pour ${user.firstname} ${user.lastname}:`, user.debug);
+                                            }
+                                        });
                                     } else {
                                         Utilities.errormsg();
                                     }
@@ -168,6 +167,11 @@
                                         if (response.data.users) {
                                             this.users = response.data.users;
                                             this.totals = response.data.totals;
+                                            this.users.forEach(user => {
+                                                if (user.debug) {
+                                                    console.log(`Debug pour ${user.firstname} ${user.lastname}:`, user.debug);
+                                                }
+                                            });
                                         } else {
                                             // Fallback pour l'ancienne structure
                                             this.users = response.data;
@@ -185,3 +189,139 @@
         }
     };
 </script>
+
+<style>
+.top-users-component .top-users-scroll {
+    max-height: 220px !important;
+    overflow-y: auto !important;
+    overflow-x: auto !important;
+}
+
+.top-users-component .top-users-scroll table {
+    width: 100% !important;
+    table-layout: fixed !important;
+}
+
+.top-users-component .top-users-scroll table thead {
+    position: sticky !important;
+    top: 0 !important;
+    background-color: #fff !important;
+    z-index: 10 !important;
+}
+
+.top-users-component .top-users-scroll table th,
+.top-users-component .top-users-scroll table td {
+    white-space: nowrap !important;
+    padding: 0.35rem 0.25rem !important;
+    font-size: 0.75rem !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+}
+
+/* Colonnes avec largeur optimisée (2 colonnes au lieu de 3) */
+.top-users-component .top-users-scroll table th:nth-child(1),
+.top-users-component .top-users-scroll table td:nth-child(1) {
+    width: 4% !important;
+    padding: 0.35rem 0.15rem !important;
+}
+
+.top-users-component .top-users-scroll table th:nth-child(2),
+.top-users-component .top-users-scroll table td:nth-child(2) {
+    width: 13% !important;
+}
+
+/* Réduire la taille de police des noms */
+.top-users-component .top-users-scroll table td:nth-child(2) h6 {
+    font-size: 0.7rem !important;
+}
+
+/* Colonnes CA et métriques - répartir l'espace gagné */
+.top-users-component .top-users-scroll table th:nth-child(n+3),
+.top-users-component .top-users-scroll table td:nth-child(n+3) {
+    width: 6.7% !important;
+}
+
+/* Optimisation pour 1440px */
+@media (max-width: 1440px) {
+    .top-users-component .top-users-scroll table th,
+    .top-users-component .top-users-scroll table td {
+        font-size: 0.75rem !important;
+        padding: 0.3rem 0.25rem !important;
+    }
+
+    .top-users-component .top-users-scroll .avatar-xs {
+        width: 1.3rem !important;
+        height: 1.3rem !important;
+        font-size: 0.65rem !important;
+    }
+
+    .top-users-component .top-users-scroll .avatar-xs img {
+        width: 1.3rem !important;
+        height: 1.3rem !important;
+    }
+
+    .top-users-component .top-users-scroll table th:nth-child(3),
+    .top-users-component .top-users-scroll table td:nth-child(3) {
+        min-width: 100px !important;
+    }
+}
+
+/* Optimisation pour tablettes */
+@media (max-width: 1200px) {
+    .top-users-component .top-users-scroll table th,
+    .top-users-component .top-users-scroll table td {
+        font-size: 0.8rem !important;
+        padding: 0.35rem !important;
+    }
+}
+
+/* Optimisation mobile - scroll horizontal autorisé si nécessaire */
+@media (max-width: 768px) {
+    .top-users-component .card-body {
+        padding: 0.75rem !important;
+    }
+
+    .top-users-component .top-users-scroll {
+        max-height: 400px;
+        overflow-x: auto;
+    }
+
+    .top-users-component .top-users-scroll table {
+        min-width: max-content;
+    }
+
+    .top-users-component .top-users-scroll table th,
+    .top-users-component .top-users-scroll table td {
+        font-size: 0.7rem !important;
+        padding: 0.25rem 0.35rem !important;
+    }
+
+    .top-users-component .top-users-scroll .avatar-xs {
+        width: 1.2rem !important;
+        height: 1.2rem !important;
+        font-size: 0.55rem !important;
+    }
+
+    .top-users-component .top-users-scroll .avatar-xs img {
+        width: 1.2rem !important;
+        height: 1.2rem !important;
+    }
+
+    .top-users-component .font-size-15 {
+        font-size: 0.75rem !important;
+    }
+}
+
+/* Optimisation très petit écran */
+@media (max-width: 576px) {
+    .top-users-component .card-title {
+        font-size: 1rem !important;
+    }
+
+    .top-users-component .top-users-scroll table th,
+    .top-users-component .top-users-scroll table td {
+        font-size: 0.7rem !important;
+        padding: 0.25rem 0.4rem !important;
+    }
+}
+</style>

@@ -34,5 +34,6 @@ export default class Sell {
         this.fileFeesDisabled = false;
         this.hasOfferedServices = false;
         this.offeredServicesDescription = null;
+        this.items = []; // Prestations temporaires pour le wizard
     }
 }

@@ -79,7 +79,8 @@
                             type="text"
                             class="form-control"
                             id="phone"
-                            placeholder="Ex : 0100000000"
+                            placeholder="Ex : 01 00 00 00 00"
+                            maxlength="14"
                             @blur="validatePhone"
                         />
                         <b-alert v-if="showPhoneAlert" variant="warning" show class="mt-2">
@@ -96,7 +97,8 @@
                             type="text"
                             class="form-control"
                             id="mobile"
-                            placeholder="Ex : 0600000000"
+                            placeholder="Ex : 06 00 00 00 00"
+                            maxlength="14"
                             @blur="validateMobile"
                         />
                         <b-alert v-if="showMobileAlert" variant="warning" show class="mt-2">
@@ -116,7 +118,8 @@
                             type="text"
                             class="form-control"
                             id="second-mobile"
-                            placeholder="Ex : 0700000000"
+                            placeholder="Ex : 07 00 00 00 00"
+                            maxlength="14"
                         />
                     </div>
                 </div>
@@ -205,31 +208,64 @@
         methods: {
             customerValid() {
                 this.errors = [];
-    
+
                 if (!this.customer.lastname) {
                     this.errors.push('Le nom est obligatoire');
                 }
-    
+
                 if (!this.customer.firstname) {
                     this.errors.push('Le prénom est obligatoire');
                 }
-    
+
                 if (!this.customer.address) {
                     this.errors.push('L\'adresse est obligatoire');
                 }
-    
+
                 if (!this.customer.postcode) {
                     this.errors.push('Le code postal est obligatoire');
                 }
-    
+
                 if (!this.customer.city) {
                     this.errors.push('La ville est obligatoire');
                 }
-    
+
                 if (!this.customer.phone && !this.customer.mobile) {
                     this.errors.push('Au moins un numéro de téléphone est obligatoire');
                 }
-    
+
+                // Validation REGEX pour les emails
+                const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+                if (this.customer.email && !emailRegex.test(this.customer.email)) {
+                    this.errors.push('L\'email principal n\'est pas valide');
+                }
+                if (this.customer.secondEmail && !emailRegex.test(this.customer.secondEmail)) {
+                    this.errors.push('Le deuxième email n\'est pas valide');
+                }
+
+                // Validation REGEX pour les numéros de téléphone (10 chiffres, espaces autorisés)
+                const phoneRegex = /^[\d\s]+$/;
+                const validatePhoneDigits = (phone) => {
+                    // Retirer les espaces et vérifier qu'il reste exactement 10 chiffres
+                    const digitsOnly = phone.replace(/\s/g, '');
+                    return /^\d{10}$/.test(digitsOnly);
+                };
+
+                if (this.customer.phone) {
+                    if (!phoneRegex.test(this.customer.phone) || !validatePhoneDigits(this.customer.phone)) {
+                        this.errors.push('Le téléphone fixe doit contenir exactement 10 chiffres');
+                    }
+                }
+                if (this.customer.mobile) {
+                    if (!phoneRegex.test(this.customer.mobile) || !validatePhoneDigits(this.customer.mobile)) {
+                        this.errors.push('Le téléphone portable doit contenir exactement 10 chiffres');
+                    }
+                }
+                if (this.customer.secondMobile) {
+                    if (!phoneRegex.test(this.customer.secondMobile) || !validatePhoneDigits(this.customer.secondMobile)) {
+                        this.errors.push('Le deuxième téléphone portable doit contenir exactement 10 chiffres');
+                    }
+                }
+
                 if (this.errors.length == 0) {
                     return true;
                 } else {

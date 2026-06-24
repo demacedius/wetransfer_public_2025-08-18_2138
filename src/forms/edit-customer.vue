@@ -80,7 +80,8 @@
                                 type="text"
                                 class="form-control"
                                 id="phone"
-                                placeholder="Ex : 0100000000"
+                                placeholder="Ex : 01 00 00 00 00"
+                                maxlength="14"
                             />
                         </div>
                     </div>
@@ -92,12 +93,13 @@
                                 type="text"
                                 class="form-control"
                                 id="mobile"
-                                placeholder="Ex : 0600000000"
+                                placeholder="Ex : 06 00 00 00 00"
+                                maxlength="14"
                             />
                         </div>
                     </div>
                 </div>
-                
+
                 <!-- Informations de contact supplémentaires -->
                 <div class="row mt-2">
                     <div class="col-lg-6">
@@ -108,7 +110,8 @@
                                 type="text"
                                 class="form-control"
                                 id="second-mobile"
-                                placeholder="Ex : 0700000000"
+                                placeholder="Ex : 07 00 00 00 00"
+                                maxlength="14"
                             />
                         </div>
                     </div>
@@ -159,12 +162,12 @@
                     </div>
                 </div>
                 
-                <!-- Statut client (admin uniquement) -->
-                <div class="row mt-3" v-if="showAdmin || showSuperSales">
+                <!-- Statut client (admin uniquement, et pas pour les prospects) -->
+                <div class="row mt-3" v-if="(showAdmin || showSuperSales) && customerToUpdate.status !== 'Prospect'">
                     <div class="col-lg-6">
                         <div class="mb-3">
                             <label for="status">Statut*</label>
-                            <select 
+                            <select
                                 id="status"
                                 v-model="customerToUpdate.status"
                                 class="form-control"
@@ -179,10 +182,10 @@
                 </div>
                 <div class="row mt-4">
                     <div class="col-lg-12">
-                        <div class="text-end">
-                            <button :disabled="processing" @click.prevent="editCustomer()" class="btn btn-primary">
-                                Modifier le client
-                                <i class="uil uil-pen ms-2"></i>
+                        <div class="text-right">
+                            <button :disabled="processing" @click.prevent="editCustomer()" class="btn save-button">
+                                <i class="mdi mdi-content-save me-2"></i>
+                                Enregistrer
                             </button>
                         </div>
                     </div>
@@ -225,31 +228,64 @@
         methods: {
             customerValid() {
                 this.errors = [];
-    
+
                 if (!this.customerToUpdate.lastname) {
                     this.errors.push('Le nom est obligatoire');
                 }
-    
+
                 if (!this.customerToUpdate.firstname) {
                     this.errors.push('Le prénom est obligatoire');
                 }
-    
+
                 if (!this.customerToUpdate.address) {
                     this.errors.push('L\'adresse est obligatoire');
                 }
-    
+
                 if (!this.customerToUpdate.postcode) {
                     this.errors.push('Le code postal est obligatoire');
                 }
-    
+
                 if (!this.customerToUpdate.city) {
                     this.errors.push('La ville est obligatoire');
                 }
-    
+
                 if (!this.customerToUpdate.phone && !this.customerToUpdate.mobile) {
                     this.errors.push('Au moins un numéro de téléphone est obligatoire');
                 }
-    
+
+                // Validation REGEX pour les emails
+                const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+                if (this.customerToUpdate.email && !emailRegex.test(this.customerToUpdate.email)) {
+                    this.errors.push('L\'email principal n\'est pas valide');
+                }
+                if (this.customerToUpdate.secondEmail && !emailRegex.test(this.customerToUpdate.secondEmail)) {
+                    this.errors.push('Le deuxième email n\'est pas valide');
+                }
+
+                // Validation REGEX pour les numéros de téléphone (10 chiffres, espaces autorisés)
+                const phoneRegex = /^[\d\s]+$/;
+                const validatePhoneDigits = (phone) => {
+                    // Retirer les espaces et vérifier qu'il reste exactement 10 chiffres
+                    const digitsOnly = phone.replace(/\s/g, '');
+                    return /^\d{10}$/.test(digitsOnly);
+                };
+
+                if (this.customerToUpdate.phone) {
+                    if (!phoneRegex.test(this.customerToUpdate.phone) || !validatePhoneDigits(this.customerToUpdate.phone)) {
+                        this.errors.push('Le téléphone fixe doit contenir exactement 10 chiffres');
+                    }
+                }
+                if (this.customerToUpdate.mobile) {
+                    if (!phoneRegex.test(this.customerToUpdate.mobile) || !validatePhoneDigits(this.customerToUpdate.mobile)) {
+                        this.errors.push('Le téléphone portable doit contenir exactement 10 chiffres');
+                    }
+                }
+                if (this.customerToUpdate.secondMobile) {
+                    if (!phoneRegex.test(this.customerToUpdate.secondMobile) || !validatePhoneDigits(this.customerToUpdate.secondMobile)) {
+                        this.errors.push('Le deuxième téléphone portable doit contenir exactement 10 chiffres');
+                    }
+                }
+
                 if (this.errors.length == 0) {
                     return true;
                 } else {
@@ -308,3 +344,34 @@
         }
     }
 </script>
+
+<style scoped lang="scss">
+.save-button {
+    background-color: #28a745;
+    border-color: #28a745;
+    color: white;
+    padding: 0.75rem 2rem;
+    font-weight: 500;
+    border-radius: 0.375rem;
+
+    &:hover {
+        background-color: #218838;
+        border-color: #1e7e34;
+        color: white;
+    }
+
+    &:focus {
+        background-color: #218838;
+        border-color: #1e7e34;
+        color: white;
+        box-shadow: 0 0 0 0.2rem rgba(40, 167, 69, 0.25);
+    }
+
+    &:disabled {
+        background-color: #94d3a2;
+        border-color: #94d3a2;
+        opacity: 0.65;
+        cursor: not-allowed;
+    }
+}
+</style>

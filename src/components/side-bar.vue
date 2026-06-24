@@ -21,9 +21,16 @@ export default {
     },
     showAdmin: Boolean,
     showSuperAdmin: Boolean,
-    showSuperSales: Boolean
+    showSuperSales: Boolean,
+    isCondensed: Boolean // Add this prop
   },
   components: {
+  },
+  computed: {
+    showSmallLogo() {
+      // Show small logo if condensed OR on small screens (less than 992px)
+      return this.isCondensed || window.innerWidth < 992;
+    }
   },
   methods: {
     /**
@@ -131,12 +138,8 @@ export default {
       <div class="brand-content">
         <router-link to="/" class="logo-brand">
           <div class="logo-container">
-            <div class="logo-icon">
-              <img src="@/assets/images/logo-groupe-emc-alone.svg" alt="EMC" height="24" />
-            </div>
-            <div class="logo-text">
-              <span class="logo-title">GROUPE EMC</span>
-            </div>
+            <img v-if="showSmallLogo" src="@/assets/images/logo-groupe-emc-alone.svg" alt="EMC" height="24" />
+            <img v-else src="@/assets/images/logo-groupe-emc-inline.svg" alt="GROUPE EMC" height="24" />
           </div>
         </router-link>
         
@@ -248,6 +251,7 @@ export default {
       display: flex;
       align-items: center;
       justify-content: space-between;
+      
     }
     
     .logo-brand {
@@ -256,22 +260,33 @@ export default {
       .logo-container {
         display: flex;
         align-items: center;
-        gap: 0.75rem;
         
-        .logo-icon {
-          flex-shrink: 0;
+        .logo-small {
+          display: block; // Show by default for small screens
         }
         
-        .logo-text {
-          .logo-title {
-            font-size: 1.125rem;
-            font-weight: 600;
-            color: #495057;
-            letter-spacing: 0.5px;
+        .logo-large {
+          display: none; // Hide by default for small screens
+        }
+      }
+    }
+
+    // Responsive logic for logo switching
+    @media (min-width: 992px) { // For larger screens, matching JS breakpoint
+      .logo-brand {
+        .logo-container {
+          .logo-small {
+            display: none; // Hide small logo by default on large screens
+          }
+          
+          .logo-large {
+            display: block; // Show large logo by default on large screens
           }
         }
       }
     }
+
+    
     
     .menu-toggle-btn {
       background: none;
@@ -295,9 +310,11 @@ export default {
   }
 
   #sidebar-menu {
+    margin-top: 60px; // Push menu below the fixed header
     padding: 1rem 0;
     
     .menu-title {
+      display: block !important; // Ensure visibility
       padding: 0.75rem 1.5rem 0.5rem 1.5rem;
       color: #6c757d;
       font-size: 0.75rem;

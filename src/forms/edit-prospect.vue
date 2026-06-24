@@ -7,7 +7,7 @@
                         <div class="mb-3">
                             <label for="status">Statut*</label>
                             <select class="form-select" v-model="selectedAppointment.status">
-                                <option v-for="status in ProspectService.statusList" :value="status.label" :key="status.label">{{ status.label }}</option>
+                                <option v-for="status in ProspectService.statusList" :value="status.label" :key="status.label">{{ status.label.toUpperCase() }}</option>
                             </select>
                         </div>
                     </div>
@@ -30,14 +30,6 @@
                                 v-model="selectedAppointment.comment"
                                 rows="4"
                             ></textarea>
-                        </div>
-                    </div>
-                    <div class="col-lg-12" v-if="showAdmin || showSuperSales">
-                        <div class="mb-3">
-                            <label for="comment">Commercial assigné</label>
-                            <select class="form-select" v-model="chosenUser">
-                                <option :value="user.id" v-for="user in users" :key="user.id">{{ user.firstname }} {{ user.lastname }}</option>
-                            </select>
                         </div>
                     </div>
                     <div class="col-lg-6">
@@ -72,7 +64,7 @@
                         </div>
                     </div>
                 </div>
-                <div class="row">
+                <div class="row mt-3">
                     <div class="col-lg-12">
                         <div class="text-end">
                             <button :disabled="processing" @click.prevent="onEditProspect()" class="btn btn-primary">

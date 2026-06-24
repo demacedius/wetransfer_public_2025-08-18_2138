@@ -33,7 +33,7 @@
             </div>
         </div>
 
-        <div class="form-field">
+        <div class="form-field" v-if="sell.paymentMethod !== 'Financement'">
             <label class="field-label">Suivi annuel*</label>
             <select class="field-input" v-model="sell.followup">
                 <option value=""></option>
@@ -45,7 +45,7 @@
             </select>
         </div>
 
-        <div class="form-field">
+        <div class="form-field" v-if="sell.paymentMethod !== 'Financement'">
             <label class="field-label">Frais de dossier*</label>
             <select class="field-input" v-model="sell.fees">
                 <option value=""></option>
@@ -61,7 +61,16 @@
 
 <script>
     export default {
-        props: ['sell']
+        props: ['sell'],
+        watch: {
+            'sell.paymentMethod': function(newVal) {
+                // Quand on passe à "Financement", on met des valeurs par défaut pour followup et fees
+                if (newVal === 'Financement') {
+                    this.sell.followup = 'NON';
+                    this.sell.fees = 'NON';
+                }
+            }
+        }
     }
 </script>
 

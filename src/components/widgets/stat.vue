@@ -1,5 +1,5 @@
 <template>
-    <div class="col-xl-12">
+    <div class="col-xl-12 stat-widget-component">
         <div class="row">
             <div class="col-md-4 col-xl-3">
                 <div class="card">
@@ -84,11 +84,11 @@
                     </div>
                 </div>
             </div>
-            <div class="row-md-4 col-xl-3">
+            <div class="col-md-4 col-xl-3">
                 <div class="card">
-                    <div class="card-body">
-                        <div class="row h-100 align-items-center">
-                            <div class="row-6 text-center border-right">
+                    <div class="card-body panier-moyen-card">
+                        <div class="row align-items-center">
+                            <div class="col-6 text-center border-right">
                                 <div class="panier-content">
                                     <h4 class="mb-1 mt-1">
                                         <span data-plugin="counterup">
@@ -99,7 +99,7 @@
                                 </div>
                                 <ProgressText :value="stats.averageCart.progress" />
                             </div>
-                            <div class="row-6 text-center">
+                            <div class="col-6 text-center">
                                 <div class="panier-content">
                                     <h4 class="mb-1 mt-1">
                                         <span data-plugin="counterup">
@@ -292,7 +292,7 @@
                     console.log('🔍 Statistiques API:', statsResponse.data);
                     console.log('🔍 Profile B Mode:', this.showProfilB);
 
-                    if (statsResponse && statsResponse.status == 200) {
+                    if (statsResponse && statsResponse.status == 200 && typeof statsResponse.data === 'object' && statsResponse.data !== null) {
                         // Utiliser directement les statistiques corrigées de l'API
                         for (const key in statsResponse.data) {
                             if (Object.prototype.hasOwnProperty.call(statsResponse.data, key)) {
@@ -320,6 +320,7 @@
 
                         console.log('📊 Statistiques finales assignées:', this.stats);
                     } else {
+                        console.error('API request failed or returned invalid data.', statsResponse);
                         Utilities.errormsg();
                     }
                 }).catch(error => {
@@ -344,67 +345,172 @@
     }
 </script>
 
-<style scoped>
-.card {
-    margin-bottom: 1rem;
-    border: 1px solid rgba(0,0,0,.075);
+<style>
+/* Styles de base - non scoped pour les media queries */
+.stat-widget-component .row {
+    display: flex !important;
 }
 
-.card-body {
-    padding: 1rem;
+.stat-widget-component .row > [class*='col-'] {
+    display: flex !important;
+    flex-direction: column !important;
 }
 
-.card-body p {
-    font-size: 0.875rem;
+.stat-widget-component .card {
+    margin-bottom: 1rem !important;
+    border: 1px solid rgba(0,0,0,.075) !important;
+    flex: 1 !important;
+    display: flex !important;
+    flex-direction: column !important;
 }
 
-.card-body h4 {
-    font-size: 1.25rem;
-    font-weight: 600;
+.stat-widget-component .card-body {
+    padding: 1rem !important;
+    flex: 1 !important;
+    display: flex !important;
+    flex-direction: column !important;
 }
 
-.font-size-11 {
+/* La carte panier moyen utilise flex-direction row pour afficher horizontalement */
+.stat-widget-component .card-body.panier-moyen-card {
+    flex-direction: row !important;
+}
+
+.stat-widget-component .card-body p {
+    font-size: 0.875rem !important;
+}
+
+.stat-widget-component .card-body h4 {
+    font-size: 1.25rem !important;
+    font-weight: 600 !important;
+}
+
+.stat-widget-component .font-size-11 {
     font-size: 11px !important;
 }
 
-.font-size-12 {
+.stat-widget-component .font-size-12 {
     font-size: 12px !important;
 }
 
-.font-size-13 {
+.stat-widget-component .font-size-13 {
     font-size: 13px !important;
 }
 
-.font-size-14 {
+.stat-widget-component .font-size-14 {
     font-size: 14px !important;
 }
 
-.border-right {
+.stat-widget-component .border-right {
     border-right: 1px solid #e9ecef !important;
-    padding-right: 8px;
-    margin-right: 8px;
+    padding-right: 8px !important;
+    margin-right: 8px !important;
 }
 
-.card-body .row .col-6 h4 {
-    font-size: 1.05rem;
-    font-weight: 600;
+/* FORCE l'affichage horizontal de la carte panier moyen */
+.stat-widget-component .card-body > .row {
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    flex: 1 !important;
+    align-items: stretch !important;
+    margin: 0 !important;
+    width: 100% !important;
 }
 
-.panier-content {
-    min-height: 48px;
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
+.stat-widget-component .card-body > .row .col-6 {
+    flex: 0 0 50% !important;
+    max-width: 50% !important;
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: center !important;
+    padding-left: 0.5rem !important;
+    padding-right: 0.5rem !important;
 }
 
-.card {
-    margin-bottom: 1rem;
-    border: 1px solid rgba(0,0,0,.075);
+.stat-widget-component .card-body > .row .col-6 h4 {
+    font-size: 1.05rem !important;
+    font-weight: 600 !important;
+}
+
+.stat-widget-component .panier-content {
+    min-height: 48px !important;
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: center !important;
+}
+
+/* Responsive pour éviter le scroll horizontal */
+@media (max-width: 1440px) {
+    .stat-widget-component .card-body h4 {
+        font-size: 1.1rem !important;
+    }
+
+    .stat-widget-component .card-body p {
+        font-size: 0.8rem !important;
+    }
+
+    .stat-widget-component .font-size-13 {
+        font-size: 11.5px !important;
+    }
+
+    .stat-widget-component .card-body .row .col-6 h4 {
+        font-size: 1rem !important;
+    }
+}
+
+@media (max-width: 1200px) {
+    .stat-widget-component .card-body {
+        padding: 0.75rem !important;
+    }
+
+    .stat-widget-component .card-body h4 {
+        font-size: 1rem !important;
+    }
+
+    .stat-widget-component .card-body p {
+        font-size: 0.75rem !important;
+    }
 }
 
 @media (max-width: 768px) {
-    .col-md-4 {
+    .stat-widget-component .col-md-4 {
         margin-bottom: 0.5rem;
+    }
+
+    .stat-widget-component .card-body h4 {
+        font-size: 1.25rem !important;
+    }
+
+    .stat-widget-component .card-body p {
+        font-size: 0.875rem !important;
+    }
+}
+
+@media (max-width: 576px) {
+    .stat-widget-component .border-right {
+        border-right: none !important;
+        border-bottom: 1px solid #e9ecef !important;
+        padding-right: 0;
+        padding-bottom: 8px;
+        margin-right: 0;
+        margin-bottom: 8px;
+    }
+
+    .stat-widget-component .card-body .row .col-6 {
+        flex: 0 0 100% !important;
+        max-width: 100% !important;
+    }
+}
+
+/* Forcer l'affichage horizontal de la carte panier moyen au-dessus de 576px */
+@media (min-width: 577px) {
+    .stat-widget-component .card-body > .row {
+        flex-wrap: nowrap !important;
+    }
+
+    .stat-widget-component .card-body > .row .col-6 {
+        flex: 0 0 50% !important;
+        max-width: 50% !important;
     }
 }
 </style>

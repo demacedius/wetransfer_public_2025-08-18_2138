@@ -311,11 +311,8 @@
           <div class="card">
             <a
               href="javascript: void(0);"
-              class="text-dark"
-              data-toggle="collapse"
-              aria-expanded="true"
-              aria-controls="sell-customer-collapse"
-              v-b-toggle.accordion-3
+              class="text-dark collapsed"
+              v-b-toggle.accordion-discount
             >
               <div class="p-4">
                 <div class="media align-items-center">
@@ -325,6 +322,102 @@
                         class="avatar-title rounded-circle bg-soft-primary text-primary"
                       >
                         03
+                      </div>
+                    </div>
+                  </div>
+                  <div class="media-body overflow-hidden">
+                    <h5 class="font-size-16 mb-0">Remise commerciale</h5>
+                  </div>
+                  <i
+                    class="mdi mdi-chevron-up accor-down-icon font-size-24"
+                  ></i>
+                </div>
+              </div>
+            </a>
+
+            <b-collapse
+              data-parent="#sell-accordion"
+              id="accordion-discount"
+              accordion="my-accordion"
+              v-if="sellLoaded"
+            >
+              <div class="p-4 border-top">
+                <div class="row mb-0">
+                  <div class="col-md-4">
+                    <div class="custom-control custom-checkbox">
+                      <div class="form-check">
+                        <input
+                          v-model="hasDiscount"
+                          type="checkbox"
+                          class="form-check-input"
+                          id="has-discount-detail"
+                          @change="onDiscountToggle"
+                        >
+                        <label class="form-check-label" for="has-discount-detail">
+                          Appliquer une remise commerciale
+                        </label>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div v-if="hasDiscount" class="row mt-3">
+                  <div class="col-md-3">
+                    <p class="mb-1">Type de remise :</p>
+                    <select class="form-select" v-model="sell.discountType">
+                      <option value="">Sélectionnez le type</option>
+                      <option value="percentage">Pourcentage (%)</option>
+                      <option value="amount">Montant fixe (€)</option>
+                    </select>
+                  </div>
+                  <div class="col-md-3 ps-md-5">
+                    <p class="mb-1">Montant {{ sell.discountType === 'percentage' ? '(%)' : '(€)' }} :</p>
+                    <input
+                      v-model="sell.discountAmount"
+                      type="number"
+                      step="0.01"
+                      :min="0"
+                      :max="sell.discountType === 'percentage' ? 100 : 999999"
+                      class="form-control"
+                      placeholder="0"
+                    />
+                  </div>
+                </div>
+
+                <div v-if="hasDiscount && sell.discountAmount && sell.discountType" class="row mt-4">
+                  <div class="col-12">
+                    <div class="alert alert-info">
+                      <i class="mdi mdi-information me-2"></i>
+                      <strong>Résumé de la remise :</strong>
+                      <ul class="mb-0 mt-2">
+                        <li>Total HT (prestations) : {{ sell.total | price }}</li>
+                        <li>Remise appliquée : -{{ calculatedDiscount | price }}</li>
+                        <li><strong>Total après remise : {{ totalAfterDiscount | price }}</strong></li>
+                      </ul>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </b-collapse>
+          </div>
+
+          <div class="card">
+            <a
+              href="javascript: void(0);"
+              class="text-dark"
+              data-toggle="collapse"
+              aria-expanded="true"
+              aria-controls="sell-customer-collapse"
+              v-b-toggle.accordion-4
+            >
+              <div class="p-4">
+                <div class="media align-items-center">
+                  <div class="me-3">
+                    <div class="avatar-xs">
+                      <div
+                        class="avatar-title rounded-circle bg-soft-primary text-primary"
+                      >
+                        04
                       </div>
                     </div>
                   </div>
@@ -340,7 +433,7 @@
 
             <b-collapse
               data-parent="#sell-accordion"
-              id="accordion-3"
+              id="accordion-4"
               visible
               accordion="my-accordion"
               v-if="sellLoaded"
@@ -449,9 +542,23 @@
                       </tr>
                     <tr>
                       <td scope="row" colspan="4" class="text-end">
-                        <strong>Total HT</strong>
+                        <strong>Total HT (prestations)</strong>
                       </td>
                       <td class="text-end">{{ sell.total | price }}</td>
+                    </tr>
+                    <tr v-if="sell.discountAmount && sell.discountType">
+                      <td scope="row" colspan="4" class="text-end">
+                        <strong>Remise
+                          <span v-if="sell.discountType === 'percentage'">({{ sell.discountAmount }}%)</span>
+                        </strong>
+                      </td>
+                      <td class="text-end text-danger">- {{ calculatedDiscount | price }}</td>
+                    </tr>
+                    <tr v-if="sell.discountAmount && sell.discountType" class="table-light">
+                      <td scope="row" colspan="4" class="text-end">
+                        <strong>Total après remise</strong>
+                      </td>
+                      <td class="text-end"><strong>{{ totalAfterDiscount | price }}</strong></td>
                     </tr>
                     <tr>
                       <td scope="row" colspan="4" class="text-end">
@@ -779,7 +886,8 @@
         index: 0,
         chosenAdditionnalSeller: null,
         isBinomal: false,
-        users: []
+        users: [],
+        hasDiscount: false
       };
     },
     props: ["showAdmin", "showSuperAdmin", "showSuperSales"],
@@ -814,6 +922,19 @@
           return [];
         }
         return this.users.filter(user => user.id != this.sell.user.id);
+      },
+      calculatedDiscount() {
+        if (!this.sell.discountAmount || !this.sell.discountType || !this.sell.total) return 0;
+
+        if (this.sell.discountType === 'percentage') {
+          return this.sell.total * (parseFloat(this.sell.discountAmount) / 100);
+        } else {
+          return parseFloat(this.sell.discountAmount);
+        }
+      },
+      totalAfterDiscount() {
+        if (!this.sell.total) return 0;
+        return Math.max(0, this.sell.total - this.calculatedDiscount);
       }
     },
     watch: {
@@ -860,6 +981,8 @@
                       if (this.sell.financialSection && Object.keys(this.sell.financialSection).length > 0) {
                         this.financialSection = {...this.sell.financialSection};
                       }
+                      // Initialize hasDiscount based on existing discount
+                      this.hasDiscount = !!(this.sell.discountAmount && this.sell.discountType);
                   }
               },
               () => {
@@ -945,6 +1068,12 @@
               delete sellToSend.sellItems;
               sellToSend.workDate = this.formattedWorkDate;
               sellToSend.financialSection = {...this.financialSection};
+
+              // Handle discount
+              if (!this.hasDiscount) {
+                sellToSend.discountAmount = null;
+                sellToSend.discountType = null;
+              }
 
               if (this.isBinomal && this.chosenAdditionnalSeller && !isNaN(this.chosenAdditionnalSeller)) {
                 sellToSend.additionnalSeller = '/api/users/' + this.chosenAdditionnalSeller;
@@ -1070,6 +1199,12 @@
       openQuotation() {
         const quotationUrl = `/sell/${this.sell.id}/pdf`;
         window.open(quotationUrl, '_blank');
+      },
+      onDiscountToggle() {
+        if (!this.hasDiscount) {
+          this.sell.discountAmount = null;
+          this.sell.discountType = null;
+        }
       }
     },
     middleware: "authentication",

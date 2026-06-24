@@ -44,7 +44,7 @@
                     <div class="row mt-3">
                         <div class="col-12">
                             <button class="btn btn-primary" @click="generatePdf">
-                                <i class="mdi mdi-file-pdf"></i> Générer les documents complets (8 pages)
+                                <i class="mdi mdi-file-pdf"></i> Générer les documents complets
                             </button>
                             <button class="btn btn-secondary ml-2" @click="resetForm">
                                 <i class="mdi mdi-refresh"></i> Recommencer
@@ -62,7 +62,7 @@
             :enable-download="false"
             :preview-modal="true"
             :paginate-elements-by-height="1400"
-            :pdf-quality="2"
+            :pdf-quality="1"
             :manual-pagination="true"
             pdf-format="A4"
             pdf-orientation="portrait"
@@ -121,10 +121,10 @@
         depositAmount: 0,
         htmlToPdfOptions: {
             margin: [2, 5, 0, 5],
-            image: {type: 'jpeg', quality: 1},
+            image: {type: 'jpeg', quality: 0.95},
             html2canvas: {
-              dpi: 192,
-              scale: 4,
+              dpi: 96,
+              scale: 2,
               letterRendering: true,
               useCORS: true
             }

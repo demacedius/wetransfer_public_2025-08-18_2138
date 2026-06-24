@@ -3,7 +3,7 @@
 // 
 
 .metismenu {
-    margin: 0;
+    margin-top: 0;
 
     li {
         display: block;
@@ -168,8 +168,8 @@
     cursor: default;
     font-size: 11px;
     text-transform: uppercase;
-    color: $sidebar-menu-item-icon-color;
-    font-weight: $font-weight-semibold;
+    color: #7b8190;
+    font-weight: 600;
 }
 
 .mm-active {
@@ -272,9 +272,9 @@
         // Sidebar Menu
         #sidebar-menu {
 
-            .menu-title,
             .badge,
-            .collapse.in {
+            .collapse.in,
+            .menu-title {
                 display: none !important;
             }
 
@@ -319,7 +319,7 @@
                     &:hover {
                         > a {
                             position: relative;
-                            width: calc(180px + #{$sidebar-collapsed-width});
+                            width: 250px;
                             color: $primary;
                             background-color: $sidebar-menu-item-active-bg-color;
                             transition: none;

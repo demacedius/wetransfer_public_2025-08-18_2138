@@ -43,6 +43,7 @@
                 </div>
 
                 <div class="pdf__content">
+                    <!-- Premier chunk de prestations -->
                     <div class="row mt-2">
                         <div class="col-12">
                             <table class="table table-nowrap table-centered mb-0 table-slim services">
@@ -57,7 +58,7 @@
                                     </tr>
                                 </thead>
                                 <tbody>
-                                    <tr v-for="item in sell.sellItems" :key="item.id" class="service-row">
+                                    <tr v-for="item in getSmartServiceChunks(sell.sellItems)[0]" :key="item.id" class="service-row">
                                         <td class="service-title">
                                             <strong>{{ item.title }}</strong>
                                         </td>
@@ -89,6 +90,99 @@
                     </div>
                 </div>
             </div>
+
+            <!-- Pages supplémentaires pour les prestations qui débordent -->
+            <template v-for="(chunk, chunkIndex) in getSmartServiceChunks(sell.sellItems).slice(1)">
+                <div class="html2pdf__page-break" :key="'break-bc-' + chunkIndex"></div>
+                <div class="document-page" :key="'page-bc-' + chunkIndex">
+                    <!-- Header identique -->
+                    <div class="pdf__header">
+                        <div class="row">
+                            <div class="col-4">
+                                <img class="logo" v-if="sell.company" :src="'/logos/' + sell.company.prefix + '.png'">
+                            </div>
+                            <div class="offset-4 col-4 mt-2 text-end">
+                                <img class="logo" src="/certif/smabtp.jpg">
+                                <img class="logo" src="/certif/rge-qualibat.png" v-if="sell.company && sell.company.prefix != '3M'">
+                            </div>
+                        </div>
+                        <div class="row mt-2">
+                            <div class="col-12 text-center">
+                                <div class="title">
+                                    BON DE COMMANDE<br>
+                                    N°{{ SellService.getNumber(sell.sellId, sell.created_date, sell.company) }}<br>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="row mt-3">
+                            <div class="col-7">
+                                <div class="info info--medium">
+                                    {{ sell.customer.firstname }} {{ sell.customer.lastname }}<br>
+                                    {{ sell.customer.address }}, {{ sell.customer.postcode }} {{ sell.customer.city }}<br>
+                                    {{ (sell.customer.phone != '') ? sell.customer.phone : '' }}{{ (sell.customer.mobile != '') ? (sell.customer.phone != '' ? ' - ' : '') + sell.customer.mobile : '' }}<br>
+                                    {{ sell.customer.email }}
+                                </div>
+                            </div>
+                            <div class="col-5">
+                                <div class="info info--medium">
+                                    Exemplaire client<br>
+                                    Date : {{ SellService.getDate(sell.created_date) }}<br>
+                                    <span v-if="sell.workDate">Date des travaux au plus tard : {{ SellService.getDate(sell.workDate) }}<br></span>
+                                    <b v-if="sell.workers && sell.workers != ''">Techniciens :</b> {{ sell.workers }}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Content avec le chunk de prestations -->
+                    <div class="pdf__content">
+                        <div class="row mt-2">
+                            <div class="col-12">
+                                <table class="table table-nowrap table-centered mb-0 table-slim services">
+                                    <thead>
+                                        <tr>
+                                            <th>Prestation</th>
+                                            <th>Description</th>
+                                            <th class="text-end">Unité</th>
+                                            <th class="text-end">Prix U. HT</th>
+                                            <th class="text-end">Quantité</th>
+                                            <th class="text-end">Total HT</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr v-for="item in chunk" :key="item.id" class="service-row">
+                                            <td class="service-title">
+                                                <strong>{{ item.title }}</strong>
+                                            </td>
+                                            <td class="description">{{ item.description }}</td>
+                                            <td class="text-end">
+                                                <span v-if="item.servicePackage">Forfait</span>
+                                                <span v-else>{{ (item.service && item.service.unit == 'fixed') ? 'Forfait' : (item.service ? item.service.unit : '-') }}</span>
+                                            </td>
+                                            <td class="text-end">{{ formatPrice(item.price) }}</td>
+                                            <td class="text-end">{{ item.quantity }}</td>
+                                            <td class="text-end">{{ formatPrice(item.total) }}</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Page footer avec informations société -->
+                    <div class="page-footer">
+                        <div class="row mt-3">
+                            <div class="col-12">
+                                <div class="info info--small text-center" v-if="sell.company">
+                                    {{ sell.company.legal }}<br>
+                                    {{ sell.company.name }} - {{ sell.company.address }} {{ sell.company.postcode }} <span class="uppercase">{{ sell.company.city }}</span> - {{ sell.company.telephone }} - {{ sell.company.email }}
+                                </div>
+                                <div class="page-number">Page {{ chunkIndex + 2 }} sur 8</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </template>
 
             <!-- Page 2 - Suite bon de commande client avec sections complètes -->
             <div class="html2pdf__page-break"></div>
@@ -182,6 +276,67 @@
                         </div>
                     </div>
 
+                    <!-- Section financement détaillé -->
+                    <div class="row mt-2" v-if="sell.payment_method == 'Financement'">
+                        <div class="col-12">
+                            <div class="section--bordered p-1">
+                                <div class="title mb-1">Détails du financement</div>
+                                <div class="financial-grid" v-if="sell.financialSection">
+                                    <div class="financial-row">
+                                        <div class="financial-item">
+                                            <span class="financial-label">Prix comptant :</span>
+                                            <span class="financial-value">{{ sell.financialSection.price ? formatPrice(sell.financialSection.price) : '-' }}</span>
+                                        </div>
+                                        <div class="financial-item">
+                                            <span class="financial-label">Versement initial :</span>
+                                            <span class="financial-value">{{ sell.financialSection.deposit ? formatPrice(sell.financialSection.deposit) : '-' }}</span>
+                                        </div>
+                                    </div>
+                                    <div class="financial-row">
+                                        <div class="financial-item">
+                                            <span class="financial-label">Montant du crédit :</span>
+                                            <span class="financial-value">{{ sell.financialSection.credit ? formatPrice(sell.financialSection.credit) : '-' }}</span>
+                                        </div>
+                                        <div class="financial-item">
+                                            <span class="financial-label">Coût total du crédit :</span>
+                                            <span class="financial-value">{{ sell.financialSection.total ? formatPrice(sell.financialSection.total) : '-' }}</span>
+                                        </div>
+                                    </div>
+                                    <div class="financial-row">
+                                        <div class="financial-item">
+                                            <span class="financial-label">Mensualité sans assurance :</span>
+                                            <span class="financial-value">{{ sell.financialSection.monthly ? formatPrice(sell.financialSection.monthly) : '-' }}</span>
+                                        </div>
+                                        <div class="financial-item">
+                                            <span class="financial-label">Mensualité avec assurance :</span>
+                                            <span class="financial-value">{{ sell.financialSection.monthlyWithIns ? formatPrice(sell.financialSection.monthlyWithIns) : '-' }}</span>
+                                        </div>
+                                    </div>
+                                    <div class="financial-row">
+                                        <div class="financial-item">
+                                            <span class="financial-label">Durée :</span>
+                                            <span class="financial-value">{{ sell.financialSection.duration || '-' }}</span>
+                                        </div>
+                                        <div class="financial-item">
+                                            <span class="financial-label">Nombre de mensualités :</span>
+                                            <span class="financial-value">{{ sell.financialSection.months || '-' }}</span>
+                                        </div>
+                                    </div>
+                                    <div class="financial-row">
+                                        <div class="financial-item">
+                                            <span class="financial-label">Taux débiteur :</span>
+                                            <span class="financial-value">{{ sell.financialSection.rate ? sell.financialSection.rate + '%' : '-' }}</span>
+                                        </div>
+                                        <div class="financial-item">
+                                            <span class="financial-label">TAEG :</span>
+                                            <span class="financial-value">{{ sell.financialSection.taeg ? sell.financialSection.taeg + '%' : '-' }}</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
                     <!-- Conditions générales -->
                     <div class="row mt-3">
                         <div class="col-12">
@@ -238,12 +393,12 @@
                                     </tr>
                                     <tr>
                                         <td><strong>Acompte</strong></td>
-                                        <td class="text-end">{{ sell.depositAmount ? formatPrice(sell.depositAmount) : '' }}</td>
+                                        <td class="text-end">{{ formatPrice(sell.depositAmount || 0) }}</td>
                                         <td></td>
                                     </tr>
                                     <tr>
                                         <td><strong>Solde</strong></td>
-                                        <td class="text-end">{{ sell.remainingBalance ? formatPrice(sell.remainingBalance) : '' }}</td>
+                                        <td class="text-end">{{ formatPrice(sell.remainingBalance || sell.totalWithTaxes || 0) }}</td>
                                         <td></td>
                                     </tr>
                                 </tbody>
@@ -318,6 +473,7 @@
                 </div>
 
                 <div class="pdf__content">
+                    <!-- Premier chunk de prestations -->
                     <div class="row mt-2">
                         <div class="col-12">
                             <table class="table table-nowrap table-centered mb-0 table-slim services">
@@ -332,7 +488,7 @@
                                     </tr>
                                 </thead>
                                 <tbody>
-                                    <tr v-for="item in sell.sellItems" :key="item.id" class="service-row">
+                                    <tr v-for="item in getSmartServiceChunks(sell.sellItems)[0]" :key="item.id" class="service-row">
                                         <td class="service-title">
                                             <strong>{{ item.title }}</strong>
                                         </td>
@@ -363,6 +519,99 @@
                     </div>
                 </div>
             </div>
+
+            <!-- Pages supplémentaires pour les prestations qui débordent -->
+            <template v-for="(chunk, chunkIndex) in getSmartServiceChunks(sell.sellItems).slice(1)">
+                <div class="html2pdf__page-break" :key="'break-bs-' + chunkIndex"></div>
+                <div class="document-page" :key="'page-bs-' + chunkIndex">
+                    <!-- Header identique -->
+                    <div class="pdf__header">
+                        <div class="row">
+                            <div class="col-4">
+                                <img class="logo" v-if="sell.company" :src="'/logos/' + sell.company.prefix + '.png'">
+                            </div>
+                            <div class="offset-4 col-4 mt-2 text-end">
+                                <img class="logo" src="/certif/smabtp.jpg">
+                                <img class="logo" src="/certif/rge-qualibat.png" v-if="sell.company && sell.company.prefix != '3M'">
+                            </div>
+                        </div>
+                        <div class="row mt-2">
+                            <div class="col-12 text-center">
+                                <div class="title">
+                                    BON DE COMMANDE<br>
+                                    N°{{ SellService.getNumber(sell.sellId, sell.created_date, sell.company) }}<br>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="row mt-3">
+                            <div class="col-7">
+                                <div class="info info--medium">
+                                    {{ sell.customer.firstname }} {{ sell.customer.lastname }}<br>
+                                    {{ sell.customer.address }}, {{ sell.customer.postcode }} {{ sell.customer.city }}<br>
+                                    {{ (sell.customer.phone != '') ? sell.customer.phone : '' }}{{ (sell.customer.mobile != '') ? (sell.customer.phone != '' ? ' - ' : '') + sell.customer.mobile : '' }}<br>
+                                    {{ sell.customer.email }}
+                                </div>
+                            </div>
+                            <div class="col-5">
+                                <div class="info info--medium">
+                                    Exemplaire société<br>
+                                    Date : {{ SellService.getDate(sell.created_date) }}<br>
+                                    <span v-if="sell.workDate">Date des travaux au plus tard : {{ SellService.getDate(sell.workDate) }}<br></span>
+                                    <b v-if="sell.workers && sell.workers != ''">Techniciens :</b> {{ sell.workers }}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Content avec le chunk de prestations -->
+                    <div class="pdf__content">
+                        <div class="row mt-2">
+                            <div class="col-12">
+                                <table class="table table-nowrap table-centered mb-0 table-slim services">
+                                    <thead>
+                                        <tr>
+                                            <th>Prestation</th>
+                                            <th>Description</th>
+                                            <th class="text-end">Unité</th>
+                                            <th class="text-end">Prix U. HT</th>
+                                            <th class="text-end">Quantité</th>
+                                            <th class="text-end">Total HT</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr v-for="item in chunk" :key="item.id" class="service-row">
+                                            <td class="service-title">
+                                                <strong>{{ item.title }}</strong>
+                                            </td>
+                                            <td class="description">{{ item.description }}</td>
+                                            <td class="text-end">
+                                                <span v-if="item.servicePackage">Forfait</span>
+                                                <span v-else>{{ (item.service && item.service.unit == 'fixed') ? 'Forfait' : (item.service ? item.service.unit : '-') }}</span>
+                                            </td>
+                                            <td class="text-end">{{ formatPrice(item.price) }}</td>
+                                            <td class="text-end">{{ item.quantity }}</td>
+                                            <td class="text-end">{{ formatPrice(item.total) }}</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Page footer avec informations société -->
+                    <div class="page-footer">
+                        <div class="row mt-3">
+                            <div class="col-12">
+                                <div class="info info--small text-center" v-if="sell.company">
+                                    {{ sell.company.legal }}<br>
+                                    {{ sell.company.name }} - {{ sell.company.address }} {{ sell.company.postcode }} <span class="uppercase">{{ sell.company.city }}</span> - {{ sell.company.telephone }} - {{ sell.company.email }}
+                                </div>
+                                <div class="page-number">Page {{ chunkIndex + 4 }} sur 8</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </template>
 
             <!-- Page 4 - Suite bon de commande société -->
             <div class="html2pdf__page-break"></div>
@@ -455,6 +704,67 @@
                         </div>
                     </div>
 
+                    <!-- Section financement détaillé -->
+                    <div class="row mt-2" v-if="sell.payment_method == 'Financement'">
+                        <div class="col-12">
+                            <div class="section--bordered p-1">
+                                <div class="title mb-1">Détails du financement</div>
+                                <div class="financial-grid" v-if="sell.financialSection">
+                                    <div class="financial-row">
+                                        <div class="financial-item">
+                                            <span class="financial-label">Prix comptant :</span>
+                                            <span class="financial-value">{{ sell.financialSection.price ? formatPrice(sell.financialSection.price) : '-' }}</span>
+                                        </div>
+                                        <div class="financial-item">
+                                            <span class="financial-label">Versement initial :</span>
+                                            <span class="financial-value">{{ sell.financialSection.deposit ? formatPrice(sell.financialSection.deposit) : '-' }}</span>
+                                        </div>
+                                    </div>
+                                    <div class="financial-row">
+                                        <div class="financial-item">
+                                            <span class="financial-label">Montant du crédit :</span>
+                                            <span class="financial-value">{{ sell.financialSection.credit ? formatPrice(sell.financialSection.credit) : '-' }}</span>
+                                        </div>
+                                        <div class="financial-item">
+                                            <span class="financial-label">Coût total du crédit :</span>
+                                            <span class="financial-value">{{ sell.financialSection.total ? formatPrice(sell.financialSection.total) : '-' }}</span>
+                                        </div>
+                                    </div>
+                                    <div class="financial-row">
+                                        <div class="financial-item">
+                                            <span class="financial-label">Mensualité sans assurance :</span>
+                                            <span class="financial-value">{{ sell.financialSection.monthly ? formatPrice(sell.financialSection.monthly) : '-' }}</span>
+                                        </div>
+                                        <div class="financial-item">
+                                            <span class="financial-label">Mensualité avec assurance :</span>
+                                            <span class="financial-value">{{ sell.financialSection.monthlyWithIns ? formatPrice(sell.financialSection.monthlyWithIns) : '-' }}</span>
+                                        </div>
+                                    </div>
+                                    <div class="financial-row">
+                                        <div class="financial-item">
+                                            <span class="financial-label">Durée :</span>
+                                            <span class="financial-value">{{ sell.financialSection.duration || '-' }}</span>
+                                        </div>
+                                        <div class="financial-item">
+                                            <span class="financial-label">Nombre de mensualités :</span>
+                                            <span class="financial-value">{{ sell.financialSection.months || '-' }}</span>
+                                        </div>
+                                    </div>
+                                    <div class="financial-row">
+                                        <div class="financial-item">
+                                            <span class="financial-label">Taux débiteur :</span>
+                                            <span class="financial-value">{{ sell.financialSection.rate ? sell.financialSection.rate + '%' : '-' }}</span>
+                                        </div>
+                                        <div class="financial-item">
+                                            <span class="financial-label">TAEG :</span>
+                                            <span class="financial-value">{{ sell.financialSection.taeg ? sell.financialSection.taeg + '%' : '-' }}</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
                     <!-- Conditions générales -->
                     <div class="row mt-3">
                         <div class="col-12">
@@ -511,12 +821,12 @@
                                     </tr>
                                     <tr>
                                         <td><strong>Acompte</strong></td>
-                                        <td class="text-end">{{ sell.depositAmount ? formatPrice(sell.depositAmount) : '' }}</td>
+                                        <td class="text-end">{{ formatPrice(sell.depositAmount || 0) }}</td>
                                         <td></td>
                                     </tr>
                                     <tr>
                                         <td><strong>Solde</strong></td>
-                                        <td class="text-end">{{ sell.remainingBalance ? formatPrice(sell.remainingBalance) : '' }}</td>
+                                        <td class="text-end">{{ formatPrice(sell.remainingBalance || sell.totalWithTaxes || 0) }}</td>
                                         <td></td>
                                     </tr>
                                 </tbody>
@@ -590,6 +900,7 @@
                 </div>
 
                 <div class="pdf__content">
+                    <!-- Premier chunk de prestations -->
                     <div class="row mt-2">
                         <div class="col-12">
                             <table class="table table-nowrap table-centered mb-0 table-slim services">
@@ -604,7 +915,7 @@
                                     </tr>
                                 </thead>
                                 <tbody>
-                                    <tr v-for="item in sell.sellItems" :key="item.id" class="service-row">
+                                    <tr v-for="item in getSmartServiceChunks(sell.sellItems)[0]" :key="item.id" class="service-row">
                                         <td class="service-title">
                                             <strong>{{ item.title }}</strong>
                                         </td>
@@ -635,6 +946,99 @@
                     </div>
                 </div>
             </div>
+
+            <!-- Pages supplémentaires pour les prestations qui débordent -->
+            <template v-for="(chunk, chunkIndex) in getSmartServiceChunks(sell.sellItems).slice(1)">
+                <div class="html2pdf__page-break" :key="'break-dc-' + chunkIndex"></div>
+                <div class="document-page" :key="'page-dc-' + chunkIndex">
+                    <!-- Header identique -->
+                    <div class="pdf__header">
+                        <div class="row">
+                            <div class="col-4">
+                                <img class="logo" v-if="sell.company" :src="'/logos/' + sell.company.prefix + '.png'">
+                            </div>
+                            <div class="offset-4 col-4 mt-2 text-end">
+                                <img class="logo" src="/certif/smabtp.jpg">
+                                <img class="logo" src="/certif/rge-qualibat.png" v-if="sell.company && sell.company.prefix != '3M'">
+                            </div>
+                        </div>
+                        <div class="row mt-2">
+                            <div class="col-12 text-center">
+                                <div class="title">
+                                    DEVIS<br>
+                                    N°{{ SellService.getNumber(sell.sellId, sell.created_date, sell.company) }}<br>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="row mt-3">
+                            <div class="col-7">
+                                <div class="info info--medium">
+                                    {{ sell.customer.firstname }} {{ sell.customer.lastname }}<br>
+                                    {{ sell.customer.address }}, {{ sell.customer.postcode }} {{ sell.customer.city }}<br>
+                                    {{ (sell.customer.phone != '') ? sell.customer.phone : '' }}{{ (sell.customer.mobile != '') ? (sell.customer.phone != '' ? ' - ' : '') + sell.customer.mobile : '' }}<br>
+                                    {{ sell.customer.email }}
+                                </div>
+                            </div>
+                            <div class="col-5">
+                                <div class="info info--medium">
+                                    Exemplaire client<br>
+                                    Date : {{ SellService.getDate(sell.created_date) }}<br>
+                                    <span v-if="sell.workDate">Date des travaux au plus tard : {{ SellService.getDate(sell.workDate) }}<br></span>
+                                    <b v-if="sell.workers && sell.workers != ''">Techniciens :</b> {{ sell.workers }}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Content avec le chunk de prestations -->
+                    <div class="pdf__content">
+                        <div class="row mt-2">
+                            <div class="col-12">
+                                <table class="table table-nowrap table-centered mb-0 table-slim services">
+                                    <thead>
+                                        <tr>
+                                            <th>Prestation</th>
+                                            <th>Description</th>
+                                            <th class="text-end">Unité</th>
+                                            <th class="text-end">Prix U. HT</th>
+                                            <th class="text-end">Quantité</th>
+                                            <th class="text-end">Total HT</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr v-for="item in chunk" :key="item.id" class="service-row">
+                                            <td class="service-title">
+                                                <strong>{{ item.title }}</strong>
+                                            </td>
+                                            <td class="description">{{ item.description }}</td>
+                                            <td class="text-end">
+                                                <span v-if="item.servicePackage">Forfait</span>
+                                                <span v-else>{{ (item.service && item.service.unit == 'fixed') ? 'Forfait' : (item.service ? item.service.unit : '-') }}</span>
+                                            </td>
+                                            <td class="text-end">{{ formatPrice(item.price) }}</td>
+                                            <td class="text-end">{{ item.quantity }}</td>
+                                            <td class="text-end">{{ formatPrice(item.total) }}</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Page footer avec informations société -->
+                    <div class="page-footer">
+                        <div class="row mt-3">
+                            <div class="col-12">
+                                <div class="info info--small text-center" v-if="sell.company">
+                                    {{ sell.company.legal }}<br>
+                                    {{ sell.company.name }} - {{ sell.company.address }} {{ sell.company.postcode }} <span class="uppercase">{{ sell.company.city }}</span> - {{ sell.company.telephone }} - {{ sell.company.email }}
+                                </div>
+                                <div class="page-number">Page {{ chunkIndex + 6 }} sur 8</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </template>
 
             <!-- Page 6 - Suite devis client -->
             <div class="html2pdf__page-break"></div>
@@ -727,6 +1131,67 @@
                         </div>
                     </div>
 
+                    <!-- Section financement détaillé -->
+                    <div class="row mt-2" v-if="sell.payment_method == 'Financement'">
+                        <div class="col-12">
+                            <div class="section--bordered p-1">
+                                <div class="title mb-1">Détails du financement</div>
+                                <div class="financial-grid" v-if="sell.financialSection">
+                                    <div class="financial-row">
+                                        <div class="financial-item">
+                                            <span class="financial-label">Prix comptant :</span>
+                                            <span class="financial-value">{{ sell.financialSection.price ? formatPrice(sell.financialSection.price) : '-' }}</span>
+                                        </div>
+                                        <div class="financial-item">
+                                            <span class="financial-label">Versement initial :</span>
+                                            <span class="financial-value">{{ sell.financialSection.deposit ? formatPrice(sell.financialSection.deposit) : '-' }}</span>
+                                        </div>
+                                    </div>
+                                    <div class="financial-row">
+                                        <div class="financial-item">
+                                            <span class="financial-label">Montant du crédit :</span>
+                                            <span class="financial-value">{{ sell.financialSection.credit ? formatPrice(sell.financialSection.credit) : '-' }}</span>
+                                        </div>
+                                        <div class="financial-item">
+                                            <span class="financial-label">Coût total du crédit :</span>
+                                            <span class="financial-value">{{ sell.financialSection.total ? formatPrice(sell.financialSection.total) : '-' }}</span>
+                                        </div>
+                                    </div>
+                                    <div class="financial-row">
+                                        <div class="financial-item">
+                                            <span class="financial-label">Mensualité sans assurance :</span>
+                                            <span class="financial-value">{{ sell.financialSection.monthly ? formatPrice(sell.financialSection.monthly) : '-' }}</span>
+                                        </div>
+                                        <div class="financial-item">
+                                            <span class="financial-label">Mensualité avec assurance :</span>
+                                            <span class="financial-value">{{ sell.financialSection.monthlyWithIns ? formatPrice(sell.financialSection.monthlyWithIns) : '-' }}</span>
+                                        </div>
+                                    </div>
+                                    <div class="financial-row">
+                                        <div class="financial-item">
+                                            <span class="financial-label">Durée :</span>
+                                            <span class="financial-value">{{ sell.financialSection.duration || '-' }}</span>
+                                        </div>
+                                        <div class="financial-item">
+                                            <span class="financial-label">Nombre de mensualités :</span>
+                                            <span class="financial-value">{{ sell.financialSection.months || '-' }}</span>
+                                        </div>
+                                    </div>
+                                    <div class="financial-row">
+                                        <div class="financial-item">
+                                            <span class="financial-label">Taux débiteur :</span>
+                                            <span class="financial-value">{{ sell.financialSection.rate ? sell.financialSection.rate + '%' : '-' }}</span>
+                                        </div>
+                                        <div class="financial-item">
+                                            <span class="financial-label">TAEG :</span>
+                                            <span class="financial-value">{{ sell.financialSection.taeg ? sell.financialSection.taeg + '%' : '-' }}</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
                     <!-- Conditions générales -->
                     <div class="row mt-3">
                         <div class="col-12">
@@ -783,12 +1248,12 @@
                                     </tr>
                                     <tr>
                                         <td><strong>Acompte</strong></td>
-                                        <td class="text-end">{{ sell.depositAmount ? formatPrice(sell.depositAmount) : '' }}</td>
+                                        <td class="text-end">{{ formatPrice(sell.depositAmount || 0) }}</td>
                                         <td></td>
                                     </tr>
                                     <tr>
                                         <td><strong>Solde</strong></td>
-                                        <td class="text-end">{{ sell.remainingBalance ? formatPrice(sell.remainingBalance) : '' }}</td>
+                                        <td class="text-end">{{ formatPrice(sell.remainingBalance || sell.totalWithTaxes || 0) }}</td>
                                         <td></td>
                                     </tr>
                                 </tbody>
@@ -862,6 +1327,7 @@
                 </div>
 
                 <div class="pdf__content">
+                    <!-- Premier chunk de prestations -->
                     <div class="row mt-2">
                         <div class="col-12">
                             <table class="table table-nowrap table-centered mb-0 table-slim services">
@@ -876,7 +1342,7 @@
                                     </tr>
                                 </thead>
                                 <tbody>
-                                    <tr v-for="item in sell.sellItems" :key="item.id" class="service-row">
+                                    <tr v-for="item in getSmartServiceChunks(sell.sellItems)[0]" :key="item.id" class="service-row">
                                         <td class="service-title">
                                             <strong>{{ item.title }}</strong>
                                         </td>
@@ -907,6 +1373,99 @@
                     </div>
                 </div>
             </div>
+
+            <!-- Pages supplémentaires pour les prestations qui débordent -->
+            <template v-for="(chunk, chunkIndex) in getSmartServiceChunks(sell.sellItems).slice(1)">
+                <div class="html2pdf__page-break" :key="'break-ds-' + chunkIndex"></div>
+                <div class="document-page" :key="'page-ds-' + chunkIndex">
+                    <!-- Header identique -->
+                    <div class="pdf__header">
+                        <div class="row">
+                            <div class="col-4">
+                                <img class="logo" v-if="sell.company" :src="'/logos/' + sell.company.prefix + '.png'">
+                            </div>
+                            <div class="offset-4 col-4 mt-2 text-end">
+                                <img class="logo" src="/certif/smabtp.jpg">
+                                <img class="logo" src="/certif/rge-qualibat.png" v-if="sell.company && sell.company.prefix != '3M'">
+                            </div>
+                        </div>
+                        <div class="row mt-2">
+                            <div class="col-12 text-center">
+                                <div class="title">
+                                    DEVIS<br>
+                                    N°{{ SellService.getNumber(sell.sellId, sell.created_date, sell.company) }}<br>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="row mt-3">
+                            <div class="col-7">
+                                <div class="info info--medium">
+                                    {{ sell.customer.firstname }} {{ sell.customer.lastname }}<br>
+                                    {{ sell.customer.address }}, {{ sell.customer.postcode }} {{ sell.customer.city }}<br>
+                                    {{ (sell.customer.phone != '') ? sell.customer.phone : '' }}{{ (sell.customer.mobile != '') ? (sell.customer.phone != '' ? ' - ' : '') + sell.customer.mobile : '' }}<br>
+                                    {{ sell.customer.email }}
+                                </div>
+                            </div>
+                            <div class="col-5">
+                                <div class="info info--medium">
+                                    Exemplaire société<br>
+                                    Date : {{ SellService.getDate(sell.created_date) }}<br>
+                                    <span v-if="sell.workDate">Date des travaux au plus tard : {{ SellService.getDate(sell.workDate) }}<br></span>
+                                    <b v-if="sell.workers && sell.workers != ''">Techniciens :</b> {{ sell.workers }}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Content avec le chunk de prestations -->
+                    <div class="pdf__content">
+                        <div class="row mt-2">
+                            <div class="col-12">
+                                <table class="table table-nowrap table-centered mb-0 table-slim services">
+                                    <thead>
+                                        <tr>
+                                            <th>Prestation</th>
+                                            <th>Description</th>
+                                            <th class="text-end">Unité</th>
+                                            <th class="text-end">Prix U. HT</th>
+                                            <th class="text-end">Quantité</th>
+                                            <th class="text-end">Total HT</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr v-for="item in chunk" :key="item.id" class="service-row">
+                                            <td class="service-title">
+                                                <strong>{{ item.title }}</strong>
+                                            </td>
+                                            <td class="description">{{ item.description }}</td>
+                                            <td class="text-end">
+                                                <span v-if="item.servicePackage">Forfait</span>
+                                                <span v-else>{{ (item.service && item.service.unit == 'fixed') ? 'Forfait' : (item.service ? item.service.unit : '-') }}</span>
+                                            </td>
+                                            <td class="text-end">{{ formatPrice(item.price) }}</td>
+                                            <td class="text-end">{{ item.quantity }}</td>
+                                            <td class="text-end">{{ formatPrice(item.total) }}</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Page footer avec informations société -->
+                    <div class="page-footer">
+                        <div class="row mt-3">
+                            <div class="col-12">
+                                <div class="info info--small text-center" v-if="sell.company">
+                                    {{ sell.company.legal }}<br>
+                                    {{ sell.company.name }} - {{ sell.company.address }} {{ sell.company.postcode }} <span class="uppercase">{{ sell.company.city }}</span> - {{ sell.company.telephone }} - {{ sell.company.email }}
+                                </div>
+                                <div class="page-number">Page {{ chunkIndex + 8 }} sur 8</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </template>
 
             <!-- Page 8 - Suite devis société -->
             <div class="html2pdf__page-break"></div>
@@ -999,6 +1558,67 @@
                         </div>
                     </div>
 
+                    <!-- Section financement détaillé -->
+                    <div class="row mt-2" v-if="sell.payment_method == 'Financement'">
+                        <div class="col-12">
+                            <div class="section--bordered p-1">
+                                <div class="title mb-1">Détails du financement</div>
+                                <div class="financial-grid" v-if="sell.financialSection">
+                                    <div class="financial-row">
+                                        <div class="financial-item">
+                                            <span class="financial-label">Prix comptant :</span>
+                                            <span class="financial-value">{{ sell.financialSection.price ? formatPrice(sell.financialSection.price) : '-' }}</span>
+                                        </div>
+                                        <div class="financial-item">
+                                            <span class="financial-label">Versement initial :</span>
+                                            <span class="financial-value">{{ sell.financialSection.deposit ? formatPrice(sell.financialSection.deposit) : '-' }}</span>
+                                        </div>
+                                    </div>
+                                    <div class="financial-row">
+                                        <div class="financial-item">
+                                            <span class="financial-label">Montant du crédit :</span>
+                                            <span class="financial-value">{{ sell.financialSection.credit ? formatPrice(sell.financialSection.credit) : '-' }}</span>
+                                        </div>
+                                        <div class="financial-item">
+                                            <span class="financial-label">Coût total du crédit :</span>
+                                            <span class="financial-value">{{ sell.financialSection.total ? formatPrice(sell.financialSection.total) : '-' }}</span>
+                                        </div>
+                                    </div>
+                                    <div class="financial-row">
+                                        <div class="financial-item">
+                                            <span class="financial-label">Mensualité sans assurance :</span>
+                                            <span class="financial-value">{{ sell.financialSection.monthly ? formatPrice(sell.financialSection.monthly) : '-' }}</span>
+                                        </div>
+                                        <div class="financial-item">
+                                            <span class="financial-label">Mensualité avec assurance :</span>
+                                            <span class="financial-value">{{ sell.financialSection.monthlyWithIns ? formatPrice(sell.financialSection.monthlyWithIns) : '-' }}</span>
+                                        </div>
+                                    </div>
+                                    <div class="financial-row">
+                                        <div class="financial-item">
+                                            <span class="financial-label">Durée :</span>
+                                            <span class="financial-value">{{ sell.financialSection.duration || '-' }}</span>
+                                        </div>
+                                        <div class="financial-item">
+                                            <span class="financial-label">Nombre de mensualités :</span>
+                                            <span class="financial-value">{{ sell.financialSection.months || '-' }}</span>
+                                        </div>
+                                    </div>
+                                    <div class="financial-row">
+                                        <div class="financial-item">
+                                            <span class="financial-label">Taux débiteur :</span>
+                                            <span class="financial-value">{{ sell.financialSection.rate ? sell.financialSection.rate + '%' : '-' }}</span>
+                                        </div>
+                                        <div class="financial-item">
+                                            <span class="financial-label">TAEG :</span>
+                                            <span class="financial-value">{{ sell.financialSection.taeg ? sell.financialSection.taeg + '%' : '-' }}</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
                     <!-- Conditions générales -->
                     <div class="row mt-3">
                         <div class="col-12">
@@ -1055,12 +1675,12 @@
                                     </tr>
                                     <tr>
                                         <td><strong>Acompte</strong></td>
-                                        <td class="text-end">{{ sell.depositAmount ? formatPrice(sell.depositAmount) : '' }}</td>
+                                        <td class="text-end">{{ formatPrice(sell.depositAmount || 0) }}</td>
                                         <td></td>
                                     </tr>
                                     <tr>
                                         <td><strong>Solde</strong></td>
-                                        <td class="text-end">{{ sell.remainingBalance ? formatPrice(sell.remainingBalance) : '' }}</td>
+                                        <td class="text-end">{{ formatPrice(sell.remainingBalance || sell.totalWithTaxes || 0) }}</td>
                                         <td></td>
                                     </tr>
                                 </tbody>
@@ -1110,6 +1730,30 @@
                     minimumFractionDigits: 3,
                     maximumFractionDigits: 3
                 }) + ' €';
+            },
+            // Diviser intelligemment les prestations pour pagination avec en-tête répété
+            getSmartServiceChunks(items) {
+                if (!items || items.length === 0) return [];
+
+                const chunks = [];
+                const firstPageSize = 6;  // Premier chunk plus petit car il y a le header du document
+                const otherPagesSize = 12; // Chunks suivants plus grands car page complète disponible
+
+                // Premier chunk
+                if (items.length <= firstPageSize) {
+                    chunks.push(items);
+                } else {
+                    chunks.push(items.slice(0, firstPageSize));
+
+                    // Chunks suivants
+                    let remaining = items.slice(firstPageSize);
+                    while (remaining.length > 0) {
+                        chunks.push(remaining.slice(0, otherPagesSize));
+                        remaining = remaining.slice(otherPagesSize);
+                    }
+                }
+
+                return chunks;
             },
             // Fonction pour convertir un nombre en toutes lettres
             numberToWords(num) {
@@ -1369,6 +2013,7 @@
         }
     }
 
+
     td.service-title, td.description {
         white-space: pre-wrap;
         max-width: 200px;
@@ -1394,7 +2039,8 @@
     .document-page {
         min-height: 1080px;
         position: relative;
-        padding-bottom: 100px;
+        padding-top: 30px;
+        padding-bottom: 120px;
     }
 
     .page-footer {
@@ -1496,5 +2142,122 @@
     td.description {
         white-space: pre-wrap;
         word-break: break-word;
+    }
+
+    // Financial grid styling
+    .financial-grid {
+        display: flex;
+        flex-direction: column;
+        gap: 0.4rem;
+    }
+
+    .financial-row {
+        display: flex;
+        justify-content: space-between;
+        gap: 1rem;
+    }
+
+    .financial-item {
+        flex: 1;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 0.3rem 0.5rem;
+        border: 1px solid #dee2e6;
+        border-radius: 3px;
+        background-color: #f8f9fa;
+    }
+
+    .financial-label {
+        font-weight: 600;
+        font-size: 0.65rem;
+        color: #495057;
+        white-space: nowrap;
+    }
+
+    .financial-value {
+        font-weight: 500;
+        font-size: 0.7rem;
+        color: #000;
+        text-align: right;
+    }
+
+    // Amélioration du tableau des prestations pour gérer le débordement
+    .services {
+        font-size: 0.55rem !important;
+
+        thead th {
+            font-size: 0.55rem;
+            padding: 0.15rem 0.3rem !important;
+            font-weight: 600;
+            line-height: 1.1;
+        }
+
+        tbody td {
+            font-size: 0.55rem;
+            padding: 0.15rem 0.3rem !important;
+            line-height: 1.1;
+            max-height: 4.5rem;
+            overflow: hidden;
+        }
+
+        td.service-title {
+            max-width: 140px;
+            strong {
+                font-size: 0.55rem;
+            }
+        }
+
+        td.description {
+            max-width: 170px;
+            font-size: 0.52rem;
+            line-height: 1.1;
+            max-height: 4.5rem;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+    }
+
+    // Réduire l'espace vertical pour permettre plus de prestations
+    .pdf__content {
+        .row.mt-2 {
+            margin-top: 0.2rem !important;
+        }
+        .row.mt-3 {
+            margin-top: 0.4rem !important;
+        }
+    }
+
+    // Réduire la taille du header pour gagner de l'espace
+    .pdf__header {
+        margin-bottom: 8px;
+
+        .title {
+            font-size: 0.7rem;
+            margin-bottom: 0;
+            line-height: 1.2;
+        }
+
+        .info--medium {
+            font-size: 0.65rem;
+            line-height: 1.2;
+        }
+    }
+
+    // S'assurer que les sections bordées sont compactes
+    .section--bordered {
+        margin: 3px 0;
+        padding: 3px;
+
+        .title {
+            font-size: 0.65rem;
+            margin-bottom: 0.1rem;
+            line-height: 1.2;
+        }
+
+        .info {
+            font-size: 0.65rem;
+            line-height: 1.2;
+        }
     }
 </style>

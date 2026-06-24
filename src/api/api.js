@@ -2,7 +2,7 @@ import axios from "axios";
 import TokenService from "../services/token.service";
 
 const instance = axios.create({
-    baseURL: process.env.VUE_APP_API_URL + '/api',
+    baseURL: process.env.VUE_APP_API_URL + '/api', // Use ngrok URL directly
     headers: {
         Accept: 'application/json'
     }
