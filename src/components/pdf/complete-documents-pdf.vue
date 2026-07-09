@@ -10,7 +10,7 @@
                             <img class="logo" v-if="sell.company" :src="'/logos/' + sell.company.prefix + '.png'">
                         </div>
                         <div class="offset-4 col-4 mt-2 text-end">
-                            <img class="logo" src="/certif/smabtp.jpg">
+                            <img class="logo" src="/certif/smabtp.jpg" v-if="sell.company && sell.company.prefix != 'MP'">
                             <img class="logo" src="/certif/rge-qualibat.png" v-if="sell.company && sell.company.prefix != '3M'">
                         </div>
                     </div>
@@ -102,7 +102,7 @@
                                 <img class="logo" v-if="sell.company" :src="'/logos/' + sell.company.prefix + '.png'">
                             </div>
                             <div class="offset-4 col-4 mt-2 text-end">
-                                <img class="logo" src="/certif/smabtp.jpg">
+                                <img class="logo" src="/certif/smabtp.jpg" v-if="sell.company && sell.company.prefix != 'MP'">
                                 <img class="logo" src="/certif/rge-qualibat.png" v-if="sell.company && sell.company.prefix != '3M'">
                             </div>
                         </div>
@@ -194,7 +194,7 @@
                             <img class="logo" v-if="sell.company" :src="'/logos/' + sell.company.prefix + '.png'">
                         </div>
                         <div class="offset-4 col-4 mt-2 text-end">
-                            <img class="logo" src="/certif/smabtp.jpg">
+                            <img class="logo" src="/certif/smabtp.jpg" v-if="sell.company && sell.company.prefix != 'MP'">
                             <img class="logo" src="/certif/rge-qualibat.png" v-if="sell.company && sell.company.prefix != '3M'">
                         </div>
                     </div>
@@ -440,7 +440,7 @@
                             <img class="logo" v-if="sell.company" :src="'/logos/' + sell.company.prefix + '.png'">
                         </div>
                         <div class="offset-4 col-4 mt-2 text-end">
-                            <img class="logo" src="/certif/smabtp.jpg">
+                            <img class="logo" src="/certif/smabtp.jpg" v-if="sell.company && sell.company.prefix != 'MP'">
                             <img class="logo" src="/certif/rge-qualibat.png" v-if="sell.company && sell.company.prefix != '3M'">
                         </div>
                     </div>
@@ -531,7 +531,7 @@
                                 <img class="logo" v-if="sell.company" :src="'/logos/' + sell.company.prefix + '.png'">
                             </div>
                             <div class="offset-4 col-4 mt-2 text-end">
-                                <img class="logo" src="/certif/smabtp.jpg">
+                                <img class="logo" src="/certif/smabtp.jpg" v-if="sell.company && sell.company.prefix != 'MP'">
                                 <img class="logo" src="/certif/rge-qualibat.png" v-if="sell.company && sell.company.prefix != '3M'">
                             </div>
                         </div>
@@ -622,7 +622,7 @@
                             <img class="logo" v-if="sell.company" :src="'/logos/' + sell.company.prefix + '.png'">
                         </div>
                         <div class="offset-4 col-4 mt-2 text-end">
-                            <img class="logo" src="/certif/smabtp.jpg">
+                            <img class="logo" src="/certif/smabtp.jpg" v-if="sell.company && sell.company.prefix != 'MP'">
                             <img class="logo" src="/certif/rge-qualibat.png" v-if="sell.company && sell.company.prefix != '3M'">
                         </div>
                     </div>
@@ -867,7 +867,7 @@
                             <img class="logo" v-if="sell.company" :src="'/logos/' + sell.company.prefix + '.png'">
                         </div>
                         <div class="offset-4 col-4 mt-2 text-end">
-                            <img class="logo" src="/certif/smabtp.jpg">
+                            <img class="logo" src="/certif/smabtp.jpg" v-if="sell.company && sell.company.prefix != 'MP'">
                             <img class="logo" src="/certif/rge-qualibat.png" v-if="sell.company && sell.company.prefix != '3M'">
                         </div>
                     </div>
@@ -958,7 +958,7 @@
                                 <img class="logo" v-if="sell.company" :src="'/logos/' + sell.company.prefix + '.png'">
                             </div>
                             <div class="offset-4 col-4 mt-2 text-end">
-                                <img class="logo" src="/certif/smabtp.jpg">
+                                <img class="logo" src="/certif/smabtp.jpg" v-if="sell.company && sell.company.prefix != 'MP'">
                                 <img class="logo" src="/certif/rge-qualibat.png" v-if="sell.company && sell.company.prefix != '3M'">
                             </div>
                         </div>
@@ -1049,7 +1049,7 @@
                             <img class="logo" v-if="sell.company" :src="'/logos/' + sell.company.prefix + '.png'">
                         </div>
                         <div class="offset-4 col-4 mt-2 text-end">
-                            <img class="logo" src="/certif/smabtp.jpg">
+                            <img class="logo" src="/certif/smabtp.jpg" v-if="sell.company && sell.company.prefix != 'MP'">
                             <img class="logo" src="/certif/rge-qualibat.png" v-if="sell.company && sell.company.prefix != '3M'">
                         </div>
                     </div>
@@ -1294,7 +1294,7 @@
                             <img class="logo" v-if="sell.company" :src="'/logos/' + sell.company.prefix + '.png'">
                         </div>
                         <div class="offset-4 col-4 mt-2 text-end">
-                            <img class="logo" src="/certif/smabtp.jpg">
+                            <img class="logo" src="/certif/smabtp.jpg" v-if="sell.company && sell.company.prefix != 'MP'">
                             <img class="logo" src="/certif/rge-qualibat.png" v-if="sell.company && sell.company.prefix != '3M'">
                         </div>
                     </div>
@@ -1385,7 +1385,7 @@
                                 <img class="logo" v-if="sell.company" :src="'/logos/' + sell.company.prefix + '.png'">
                             </div>
                             <div class="offset-4 col-4 mt-2 text-end">
-                                <img class="logo" src="/certif/smabtp.jpg">
+                                <img class="logo" src="/certif/smabtp.jpg" v-if="sell.company && sell.company.prefix != 'MP'">
                                 <img class="logo" src="/certif/rge-qualibat.png" v-if="sell.company && sell.company.prefix != '3M'">
                             </div>
                         </div>
@@ -1476,7 +1476,7 @@
                             <img class="logo" v-if="sell.company" :src="'/logos/' + sell.company.prefix + '.png'">
                         </div>
                         <div class="offset-4 col-4 mt-2 text-end">
-                            <img class="logo" src="/certif/smabtp.jpg">
+                            <img class="logo" src="/certif/smabtp.jpg" v-if="sell.company && sell.company.prefix != 'MP'">
                             <img class="logo" src="/certif/rge-qualibat.png" v-if="sell.company && sell.company.prefix != '3M'">
                         </div>
                     </div>
